@@ -1,0 +1,11 @@
+TDMPC2/
+A_lattice/
+B_lattice_sac/
+C_lattice_mppi/
+D_lattice_sac_mppi/
+E_wm_elite_mppi/
+*.log
+*.pid
+*.lock
+status.json
+run_manifest.json

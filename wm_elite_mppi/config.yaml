@@ -1,0 +1,11 @@
+# Experimental overlay only; profiles/selected.yaml stays byte-identical.
+wm_elite:
+  weight: 0.5
+  include_terminal_q: false
+  # Decoded five-step return units. Never normalize arbitrarily small noise.
+  min_score_std: 0.01
+  relative_std_floor: 0.001
+experiment:
+  short_reward_weights: [0.25, 0.5, 1.0]
+  full_return_weight: 0.5
+  shadow_every: 20

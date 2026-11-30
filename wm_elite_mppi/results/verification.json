@@ -1,0 +1,52 @@
+{
+  "checkpoint_sha256": "4d0f1d43749794d1d1c28533309cbe75bc3712d25a92936ca7b477c30014810a",
+  "checkpoint_unchanged": true,
+  "retained_core_and_profile_unchanged": true,
+  "baseline_commit": "ebeb03b4495e8f19bad33557c571cf8defe3cd5e",
+  "unit_tests": {
+    "total_passed": 119,
+    "elapsed_seconds": 18.76
+  },
+  "control_parity": {
+    "unit_seeds": [
+      1,
+      17,
+      20261127
+    ],
+    "sampled_actions_and_distribution_exact": true,
+    "source_record_checks": 34,
+    "source_max_action_error": 0.0
+  },
+  "short_smoke": {
+    "scenarios": [
+      2054521,
+      2001333
+    ],
+    "steps_per_method": 60,
+    "methods": 3,
+    "total_technical_episodes": 6
+  },
+  "active_smoke": {
+    "scenarios": [
+      2054521
+    ],
+    "steps_per_method": 280,
+    "methods": 3,
+    "total_technical_episodes": 3
+  },
+  "formal100_run": false,
+  "trained": false,
+  "committed": false,
+  "pushed": false,
+  "code_sha256": {
+    "wm_elite_mppi/__init__.py": "9a2e3d5ab02db98a2d530de5807eae38670a3e0b09c969df68e2c762cf3e0f08",
+    "wm_elite_mppi/local_mppi.py": "b550964869adc3411d44478aec0034407809f2a5485c513eb64935f998896b87",
+    "wm_elite_mppi/run_suite.py": "cd414e8c24097c093e46bee52c32c5d00b303a7b8cbb8acfca75580a6cb46650",
+    "wm_elite_mppi/scoring.py": "690dc6cd73c08e6bd4871ebdeadb00a82ccc919a44748600a082654212e6fd69"
+  },
+  "raw_evidence": [
+    "logs/wm_elite_smoke_20261125",
+    "logs/wm_elite_active_smoke_20261125",
+    "logs/wm_elite_final_layout_smoke_20261125"
+  ]
+}

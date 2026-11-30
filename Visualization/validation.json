@@ -1,0 +1,62 @@
+{
+  "technical_preview_only": true,
+  "methods": [
+    {
+      "method": "TDMPC2",
+      "path": "logs/visualization_preview_final_20261126/TDMPC2/001_seed2054521_preview.gif",
+      "size": [
+        1280,
+        704
+      ],
+      "frames": 4
+    },
+    {
+      "method": "A_lattice",
+      "path": "logs/visualization_validation_20261126/A_lattice/001_seed2054521_preview.gif",
+      "size": [
+        1280,
+        704
+      ],
+      "frames": 4
+    },
+    {
+      "method": "B_lattice_sac",
+      "path": "logs/visualization_preview_final_20261126/B_lattice_sac/001_seed2054521_preview.gif",
+      "size": [
+        1280,
+        704
+      ],
+      "frames": 4
+    },
+    {
+      "method": "C_lattice_mppi",
+      "path": "logs/visualization_validation_20261126/C_lattice_mppi/001_seed2054521_preview.gif",
+      "size": [
+        1280,
+        704
+      ],
+      "frames": 4
+    },
+    {
+      "method": "D_lattice_sac_mppi",
+      "path": "logs/visualization_preview_20261126/D_lattice_sac_mppi/001_seed2054521_preview.gif",
+      "size": [
+        1280,
+        704
+      ],
+      "frames": 4
+    },
+    {
+      "method": "E_wm_elite_mppi",
+      "path": "logs/visualization_validation_20261126/E_wm_elite_mppi/001_seed2054521_preview.gif",
+      "size": [
+        1280,
+        704
+      ],
+      "frames": 4
+    }
+  ],
+  "rendering_unit_tests_passed": 2,
+  "full_generation_started": true,
+  "expected_final_gifs": 600
+}
