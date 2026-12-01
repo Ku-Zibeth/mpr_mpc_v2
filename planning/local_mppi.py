@@ -479,6 +479,13 @@ class LocalMPPI:
 
 
     @torch.no_grad()
+    def _select_tracking_candidate(self, final, admitted, *, baseline_value, native_active, error):
+        import numpy as np
+        if error is not None or not np.isfinite(final['score']).all():
+            return 0
+        selected = int(np.argmax(np.where(admitted, final['score'], -np.inf)))
+        return selected if final['score'][selected] > baseline_value + 1e-8 else 0
+
     def _plan_tracking(self,baseline,evaluator,context):
         """Original Gaussian/CEM budget, explicit geometric task cost, no WM/Q."""
         import numpy as np
@@ -513,9 +520,9 @@ class LocalMPPI:
         admitted=np.ones(len(parameters),dtype=bool)
         if resolution>0:
             admitted[1:]=final['terminal_tracking_error'][0]-final['terminal_tracking_error'][1:]>=resolution
-        final_scores=np.where(admitted,final['score'],-np.inf)
-        selected=int(np.argmax(final_scores)) if error is None and np.isfinite(final['score']).all() else 0
-        if final['score'][selected]<=float(base_value)+1e-8:selected=0
+        with phase.measure('final_value_evaluation'):
+            selected=self._select_tracking_candidate(final,admitted,baseline_value=float(base_value),
+                native_active=native_active,error=error)
         sequence=parameters[selected].clone();H=evaluator.horizon
         sequence[:H]=baseline.new_tensor(final['applied_actions'][selected])
         # Only the current action is applied. Future controls describe the

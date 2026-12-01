@@ -39,13 +39,16 @@ class EliteWorldModelScorer:
             if bool(agent.cfg.episodic) and getattr(model, "_termination", None) is not None:
                 terminated = (terminated + (model.termination(z, task) > .5)).clamp_max(1)
         score = reward_return.clone()
+        discounted_q = torch.zeros_like(reward_return)
         if self.include_terminal_q:
             # Deterministic actor mean, all-Q ensemble mean; no random pair or
             # unused policy sample may perturb the frozen SAC/environment RNG.
             q, _, _, _ = self.evaluator._terminal_prediction(
                 z, actions, task, "policy_mean", "ensemble_mean", None, False)
-            score += discount * (1 - terminated) * q
-        return dict(scores=score.squeeze(-1), prefix_reward=reward_return.squeeze(-1))
+            discounted_q = discount * (1 - terminated) * q
+            score += discounted_q
+        return dict(scores=score.squeeze(-1), prefix_reward=reward_return.squeeze(-1),
+                    discounted_terminal_q=discounted_q.squeeze(-1))
 
 
 def joint_elite_weights(physical_scores, wm_scores, physical_weights, *, beta, weight,
