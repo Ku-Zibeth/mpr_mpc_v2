@@ -1,0 +1,145 @@
+{
+  "relocated_on": "2026-12-01",
+  "from_path": "exp3",
+  "to_path": "Experiments/exp3",
+  "original_file_sha256": {
+    "METHOD_SELECTION_REPORT.md": "9f4b796349651c193a5e05cf4cb50b8b3c864bb06e975ed0d2f3c77e70cf9117",
+    "INITIAL_AUDIT.md": "5b06de21932daab9bd7950cdc5d16c11e02c60e473475cd485ef989cd95ae881",
+    "ENGINEERING_NOTES.md": "caaaa0f3a26d18d6a3bcdf28361cd4ff13b8a235dee62b2c5605fe9ff4c481f8",
+    "status.py": "bb1999893c0c9f198c5791bd48febe82b8a9a857faea3f80a4321af8303e25d9",
+    "run.py": "048d7cd968680109122fe626fa77c9cf9b1e198667db05f774319ab72245a9d4",
+    "selected_hybrid.yaml": "34fb30a4e72d2ddc95865a2a1f3dd0a668f399dd24a1b438528a57c67347921e",
+    "__init__.py": "71dd9f0189e3d623a692e401e1e227b41cedd25222602e8d4a45cec4efc9fbeb",
+    "run.sh": "1bd940e84bc0a7b095be8051e3f2fefa85aeebc8c683d6997b0734a800d9d13e",
+    "README.md": "2f790249b38cab24b125c7477d7dce869e46b4f05281a23953e9053c88585e1a",
+    "config.yaml": "5a6d80a5eb1d8d26739e486488e3150038339dff9cf75bc13355a9f5bbb093ff",
+    "RESULTS_SUMMARY.md": "e7ddd965876542805e904e279503bb6edce6d904da807e6aa43c7825b0d60c8c",
+    "evaluation/collect.py": "1d9a4d94436927107a15d6f5c34033019f0ca67943ab75639ea9071f7095dba0",
+    "evaluation/__init__.py": "4dc218a4489a8ccb2f13431c81cdf6f73de7d0c4c29408e434b435ed0ceab117",
+    "evaluation/engine.py": "732f7f7fa651f3ebf5ebd8b68a9067fed119e76b91742b1d7188ffc04763cb21",
+    "evaluation/paired.py": "ee19daa6a22144139d9514dce671103a1c4e7435f2bc3e37432bc6201c25476e",
+    "evaluation/summary.py": "6680bf93ad00acd282ed01f0c329962490b4bafd5fda9751414e4725e3dcd915",
+    "diagnosis/auto_supplement.sh": "c9dd44502b8fdc682e86103b6dc4e58be2feea610b3064d07a84ea91bfc7c557",
+    "diagnosis/__init__.py": "b4f985fb573708277dff5a93d9c0bad29365368934e73e5673affae4c1a0a728",
+    "diagnosis/analyze.py": "b494461960380ad4842210bac8591b55c59dad48fc571f53a150a5e6709c922d",
+    "diagnosis/finalize.sh": "f55c65aec5a6c523f47ce6f3fd401cfe38d0a6883ad5b1b6e4c58263a756de7e",
+    "diagnosis/supplement.sh": "56695ff66bbcedd213a9526061ee79ad515a73b97afe1ff65cbd602e216d3aef",
+    "diagnosis/effect_checks.sh": "51177f02c0b8db939de4dc1eaf34c97c61fdfd97d38ff95d1ee5323f204f2666",
+    "scoring/__init__.py": "ce3e8b190cd7c02ddfe4ef2b41262efe2f9b18a57d7864380d6cdcc419583d65",
+    "scoring/value.py": "4132122b6ed25705197be872192aee16ff2e01bfff25aac47bb075a4413f4205",
+    "scoring/fusion.py": "5b0d1f6972f72511f2bfb7ff95ce28081d4a35e43e60c583ed0e62d61e8e0ec1",
+    "scoring/local_mppi.py": "99fe53450d806546944b17b3ace9988c0b720e634ac317cba9864813c51510f5",
+    "tests/test_coordination.py": "784c1eff7363a342ad5160a44fa6dac6b5a9021e484b0411e9bbf45dd508ce52",
+    "plotting/__init__.py": "7f1c3fb20ceb12f09c5a7ff0b6629dfcbfbde684413421467db287acf430981f",
+    "plotting/figures.py": "744d2944682eab8de9c89207762617591b64999cae26812d60dcd99d7549e145",
+    "splits/test.json": "8959e26dfda4f4bb5bc2ddefdda1024871558c5e59b0bc391a6298e8dbe24c4f",
+    "splits/validation.json": "37fe08180b255ea2c39afa020d18eae70970690e2e522137ffe321bb8f5fe59c",
+    "splits/development.json": "9c00562bb5189f658d124730336ebe18b7535f56cd3da4426642bca20123c413",
+    "splits/regression.json": "efbdede5f19b065fcccaefd61e93afac3b697efdeec99a8a45c81ddd7a692000",
+    "audit/__init__.py": "9b141eac172cc45614f2dbdfe6d5b620fea62bc76236a090f024c0e07c7fb8a6",
+    "audit/prepare.py": "ac3df4573d01481f5c22eb1c9d4e37c337b0c6f48f5ad59fad82a9e769212e7a"
+  },
+  "path_update_files": [
+    {
+      "path": "status.py",
+      "before_sha256": "bb1999893c0c9f198c5791bd48febe82b8a9a857faea3f80a4321af8303e25d9",
+      "after_sha256": "4002f51950d1a39b045ddee3b004d899b491badf067c59ac20a39e8a63f7b05a"
+    },
+    {
+      "path": "run.py",
+      "before_sha256": "048d7cd968680109122fe626fa77c9cf9b1e198667db05f774319ab72245a9d4",
+      "after_sha256": "6655d95a61116c482d6071776ceddf9d14988d01679c993b843fcd6c50c50add"
+    },
+    {
+      "path": "run.sh",
+      "before_sha256": "1bd940e84bc0a7b095be8051e3f2fefa85aeebc8c683d6997b0734a800d9d13e",
+      "after_sha256": "f4e566b8d24b139d791a49355f10dcc7b5a990ca374913151094c2c05a786a72"
+    },
+    {
+      "path": "README.md",
+      "before_sha256": "2f790249b38cab24b125c7477d7dce869e46b4f05281a23953e9053c88585e1a",
+      "after_sha256": "1898b77c0a21ef957106bf8ee2d0cae96aa97617c5445614ce480b4eca68bc7d"
+    },
+    {
+      "path": "RESULTS_SUMMARY.md",
+      "before_sha256": "e7ddd965876542805e904e279503bb6edce6d904da807e6aa43c7825b0d60c8c",
+      "after_sha256": "7933621879e577bf867d8439f7f9d49140364c3bae8c1aa5cf98ddb8aabb5a26"
+    },
+    {
+      "path": "evaluation/collect.py",
+      "before_sha256": "1d9a4d94436927107a15d6f5c34033019f0ca67943ab75639ea9071f7095dba0",
+      "after_sha256": "c4ba1bd61bea17d51dfdd6c3f3c35d5540a3df77b79a4945cfb495dc243864a8"
+    },
+    {
+      "path": "evaluation/engine.py",
+      "before_sha256": "732f7f7fa651f3ebf5ebd8b68a9067fed119e76b91742b1d7188ffc04763cb21",
+      "after_sha256": "d78dba41817e4fc553de39a3f41aca0f8ede8f176d554932ec76188275d11e30"
+    },
+    {
+      "path": "evaluation/paired.py",
+      "before_sha256": "ee19daa6a22144139d9514dce671103a1c4e7435f2bc3e37432bc6201c25476e",
+      "after_sha256": "2d400b26784b9243a4d3a4b03979792cf3c33636d843fdbefb1b30d9389bbe41"
+    },
+    {
+      "path": "diagnosis/auto_supplement.sh",
+      "before_sha256": "c9dd44502b8fdc682e86103b6dc4e58be2feea610b3064d07a84ea91bfc7c557",
+      "after_sha256": "858607eee7c26eaba189a6663a85ed91f5320f50777ae7829898962ce021dde0"
+    },
+    {
+      "path": "diagnosis/analyze.py",
+      "before_sha256": "b494461960380ad4842210bac8591b55c59dad48fc571f53a150a5e6709c922d",
+      "after_sha256": "26a630a0c9a09a90099b988b8ec831196ae3008a619d2c12ea9f29d73d58ca69"
+    },
+    {
+      "path": "diagnosis/finalize.sh",
+      "before_sha256": "f55c65aec5a6c523f47ce6f3fd401cfe38d0a6883ad5b1b6e4c58263a756de7e",
+      "after_sha256": "134fc23a80a1bd3b20237b7ca76ce94f66ecf455f08c6389d0ea89d762969cca"
+    },
+    {
+      "path": "diagnosis/supplement.sh",
+      "before_sha256": "56695ff66bbcedd213a9526061ee79ad515a73b97afe1ff65cbd602e216d3aef",
+      "after_sha256": "09ff21494ed05e2a9fe9fc4ab9add77db8c37978c58f40a662cbda5477e65635"
+    },
+    {
+      "path": "diagnosis/effect_checks.sh",
+      "before_sha256": "51177f02c0b8db939de4dc1eaf34c97c61fdfd97d38ff95d1ee5323f204f2666",
+      "after_sha256": "7e915aa265c70030f1db3a8bd2c0689cbd786b7b35cc57bbf1a90f768964f3c6"
+    },
+    {
+      "path": "scoring/local_mppi.py",
+      "before_sha256": "99fe53450d806546944b17b3ace9988c0b720e634ac317cba9864813c51510f5",
+      "after_sha256": "7e442cb4d46335c2f1e18483930373aea1b9b90087bf90a77fdcb20ae7c18699"
+    },
+    {
+      "path": "tests/test_coordination.py",
+      "before_sha256": "784c1eff7363a342ad5160a44fa6dac6b5a9021e484b0411e9bbf45dd508ce52",
+      "after_sha256": "e5f80fe53837d6ad7332a3724632c89c7d71db5abef8b013becebc27fdd72cf6"
+    },
+    {
+      "path": "plotting/figures.py",
+      "before_sha256": "744d2944682eab8de9c89207762617591b64999cae26812d60dcd99d7549e145",
+      "after_sha256": "37a89748f4c2790d95a7ec9bc14c6778074d847aa1ffb49ec81dc4086787a780"
+    },
+    {
+      "path": "audit/prepare.py",
+      "before_sha256": "ac3df4573d01481f5c22eb1c9d4e37c337b0c6f48f5ad59fad82a9e769212e7a",
+      "after_sha256": "feaa067fffc16ff1322caa2747c9ba5629d71806ed4f21358a2d782ab865a4b6"
+    }
+  ],
+  "algorithm_changes": false,
+  "model_weights_moved_or_modified": false,
+  "original_results_moved": false,
+  "historical_results": "logs/exp3/cross_space_20261130",
+  "historical_manifest_preserved": true,
+  "active_paper_experiment_runtime": "logs/paper_experiments/formal_20261130_184053/runtime_before_exp3_move",
+  "fingerprint_policy": "Historical manifests retain original path-sensitive collector hashes. Analysis/status may read them; a new collection with relocated source requires a new output directory.",
+  "tests": {
+    "passed": 152,
+    "seconds": 12.46,
+    "log": "Experiments/exp3/audit/relocation_tests_20261201.log"
+  },
+  "cli_help_passed": true,
+  "historical_status_read_passed": true,
+  "exp2_exp5_snapshot_resume_active": true,
+  "historical_data_and_manifest_unchanged": true
+}

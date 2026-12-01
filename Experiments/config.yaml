@@ -1,0 +1,32 @@
+protocol: paper_execution_v1
+seed: 20261127
+control_dt: 0.1
+bootstrap_samples: 2000
+bootstrap_seed: 20261130
+methods:
+  A_lattice_sac:
+    stack: world_model_residual_rl
+  B_mpr_mpc_lambda0p5_q:
+    stack: full_mpr_mpc
+    wm_weight: 0.5
+    include_terminal_q: true
+perturbations:
+  gain: [0.0, 0.05, 0.10, 0.20]
+  noise: [0.0, 0.02, 0.05, 0.10]
+  delay: [0, 1, 2, 3]
+fixed_reference:
+  origin_steps: [50, 150, 250]
+  map_count: 50
+  primary_steps: 5
+  secondary_steps: 10
+geometry:
+  road_perimeter_resolution_m: 0.1
+  risk_scale: ego_width
+  local_projection_min_window_m: 2.0
+  high_risk_clearance_m: 0.5
+  medium_risk_clearance_m: 1.5
+  curvature_threshold_per_m: 0.02
+  nearby_obstacle_distance_m: 30.0
+paper_cases:
+  selection: first_8_scenarios_in_preregistered_order_plus_labeled_outcome_strata
+  count: 8

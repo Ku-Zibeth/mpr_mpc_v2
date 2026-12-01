@@ -1,0 +1,72 @@
+{
+  "tests_passed": 135,
+  "existing_tests_preserved": 116,
+  "new_experiment_tests": 19,
+  "pilot": {
+    "head": "9055d88507c1dbb3e6c9b29646bf89b44aeeb486",
+    "original_tracked_diff": [],
+    "checkpoint_sha256": "4d0f1d43749794d1d1c28533309cbe75bc3712d25a92936ca7b477c30014810a",
+    "full_pilot_episodes": 20,
+    "independent_maps": 1,
+    "measured_steps": 7590,
+    "all_initial_hashes_and_body_geometry_match": true,
+    "all_actuation_formulas_verified": true,
+    "longitudinal_unchanged": true,
+    "noise_paired_across_methods_and_levels": true,
+    "native_terminations_only": true,
+    "strict_success_definition_verified": true,
+    "nominal_baseline_exact_steps": 379,
+    "nominal_baseline_action_reward_error": 0.0,
+    "nominal_WM_Q_exact_historical_logged_controls": 46,
+    "nominal_WM_Q_action_error": 0.0,
+    "WM_nominal_active_steps": 25,
+    "WM_nominal_candidate_evaluations": 800.0,
+    "fixed_reference_verified_origins": 3,
+    "control_perturbed_steps": {
+      "delay": 2305,
+      "noise": 2259,
+      "nominal": 0,
+      "gain": 2267
+    },
+    "planning_time_scope": "Two-worker pilot; not an uncontended real-time claim",
+    "no_training": true,
+    "no_formal_2000_run": true,
+    "no_commit_or_push": true
+  },
+  "technical_and_resume": {
+    "technical_episodes": 4,
+    "unique_maps": 2,
+    "measured_steps": 240,
+    "cutoff_not_task_termination": true,
+    "nominal_actions_match_original": true,
+    "baseline_rewards_match_original": true,
+    "fixed_reference_verified_origins": 2,
+    "all_replayed_state_rng_history_reference_checks_pass": true,
+    "resume_skipped_episodes": 4,
+    "resume_preserved_raw_files": 16,
+    "resume_changed_jobs_rejected": true
+  },
+  "figures": {
+    "figure_families": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "figure_sets": 13,
+    "validated_files": 39,
+    "PDF_opened_with": "pdfinfo",
+    "SVG": "XML parsed",
+    "PNG": "PIL verified; 600dpi",
+    "all_coordinates_from_saved_actual_poses": true
+  },
+  "formal_2000_not_started": true,
+  "original_tracked_diff": []
+}

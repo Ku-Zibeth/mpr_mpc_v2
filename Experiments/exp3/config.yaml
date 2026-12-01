@@ -1,0 +1,47 @@
+protocol: cross_space_coordination_v1
+seed: 20261127
+split_seed: 20261130
+bootstrap_seed: 20261130
+bootstrap_samples: 5000
+development_maps: 20
+validation_maps: 30
+test_maps: 100
+source_method: P0
+ordinary_steps: [25, 75, 125, 175, 225]
+risk_min_step: 25
+risk_spacing_steps: 25
+risk_origins_per_map: 6
+minimum_decision_states: 100
+development_label_states: 60
+validation_label_states: 30
+test_label_states: 100
+minimum_test_risk_maps: 30
+sequence_steps: 5
+common_continuation_steps: 20
+return_windows: [5, 10, 20]
+return_tie_epsilon: 0.0001
+score_tie_epsilon: 0.000001
+action_duplicate_tolerance: 0.0
+calibration:
+  kappas: [0.0, 0.25, 0.5, 1.0]
+  conservative_etas: [0.5, 1.0]
+  clip: 2.0
+  lambda_max: 0.5
+  min_value_std: 0.01
+  relative_std_floor: 0.001
+  minimum_pair_accuracy: 0.55
+  minimum_valid_scene_count: 10
+  minimum_ensemble_error_correlation: 0.2
+  minimum_pair_accuracy_ci_low: 0.5
+  maximum_new_closed_loop_candidates: 3
+selection:
+  target_strict_success_gain: 0.03
+  maximum_collision_rate_increase: 0.0
+  maximum_offroad_rate_increase: 0.0
+  maximum_mean_cost_increase: 0.0
+  require_positive_return_gain: true
+  no_eligible_hybrid: lock_physical_no_more_tuning
+methods:
+  P0: {weight: 0.0, kappa: 0.0, eta: 0.0, fusion: original, final_value: false}
+  P1: {weight: 0.5, kappa: 1.0, eta: 0.0, fusion: original, final_value: false}
+  P2: {weight: 0.5, kappa: 0.0, eta: 0.0, fusion: original, final_value: false}
