@@ -18,7 +18,11 @@ def clone_for(planner,options):
     old=planner.local_mppi
     # Tracking sampling is intentionally CPU; only learned inference is CUDA.
     # Using planner.device here changes Gaussian RNG algorithms/state formats.
-    return CoordinatedMPPI(planner.evaluator,planner.mppi_cfg,horizon=old.horizon,
+    cls=CoordinatedMPPI
+    if 'joint_objective' in options:
+        from Experiments.exp3_weight_search.objective import JointTrackingMPPI
+        cls=JointTrackingMPPI
+    return cls(planner.evaluator,planner.mppi_cfg,horizon=old.horizon,
         action_dim=old.action_dim,device=old.device,options=options)
 
 

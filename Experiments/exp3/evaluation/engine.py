@@ -9,7 +9,7 @@ from Experiments.common.io import ROOT,save_json,state,policy_history,path_recor
 from Experiments.common.model_factory import raw_config,configure_inference,suite
 from Experiments.common.geometry_metrics import SceneGeometry
 from Experiments.common.telemetry import Recorder,summarize
-from Experiments.exp3.scoring.local_mppi import CoordinatedMPPI
+from Experiments.exp3.scoring.local_mppi import clone_for
 from Experiments.exp3.scoring.value import DecomposedValue
 
 
@@ -39,8 +39,8 @@ def state_hash(value):return hashlib.sha256(pickle.dumps(value,protocol=4)).hexd
 
 
 def install(agent,options):
-    p=agent.planner;old=p.local_mppi
-    p.local_mppi=CoordinatedMPPI(p.evaluator,p.mppi_cfg,horizon=old.horizon,action_dim=old.action_dim,device=old.device,options=options)
+    p=agent.planner
+    p.local_mppi=clone_for(p,options)
     return p.local_mppi
 
 
