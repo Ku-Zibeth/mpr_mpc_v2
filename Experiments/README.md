@@ -2,7 +2,7 @@
 
 本目录独立实现 Experiment 2（规划–执行偏差）和 Experiment 5（控制执行扰动鲁棒性）。不训练网络，不修改WM/SAC、Lattice、Tracker、Tracking MPPI、环境奖励或原生终止条件。不修改 `profiles/selected.yaml`。控制实验参数在 `config.yaml` 预先固定。
 
-Experiment 3 已归入 [`exp3/`](exp3/README.md)，研究世界模型对物理MPPI精英候选评价的实际贡献。解释及结论见 [`exp3/EXPERIMENT_GUIDE.md`](exp3/EXPERIMENT_GUIDE.md)。它使用独立入口 `bash Experiments/exp3/run.sh`；本目录 `run.sh --experiment all` 仍仅运行实验2和5。Exp3的历史原始数据仍保存在 `logs/exp3/cross_space_20261130/`。
+当前 Experiment 3 独立入口为 `Experiments/exp3/retest.py`，见 [两种保留版的复测协议](exp3/README.md)。本目录的 `run.sh --experiment all` 只运行实验 2 和 5。
 
 2026-12-01目录迁移时，正在续跑的 `formal_20261130_184053` 已保存原代码快照到该结果目录的 `runtime_before_exp3_move/`，并从快照继续原任务。训练权重仅通过原路径链接，没有复制；已完成数据及原manifest不变。普通 `--resume --output-dir ...` 会自动选择已登记的快照，避免新增Exp3源码触发旧实验的递归指纹拒绝。
 

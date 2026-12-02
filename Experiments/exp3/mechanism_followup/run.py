@@ -76,7 +76,7 @@ def prepare(out,source):
     return protocol
 
 
-def capture(runner,scene,directory):
+def capture(runner,scene,directory,*,reward_only=False):
     marker=directory/'capture.json'
     if marker.exists():return json.loads(marker.read_text())
     directory.mkdir(parents=True,exist_ok=True);obs=runner.reset(scene);actions=[];rewards=[];rows=[];runner.recorder=Recorder()
@@ -87,7 +87,7 @@ def capture(runner,scene,directory):
         command,latency=runner.act(obs,t0=step==1)
         if origin is not None and runner.agent.last_plan.metrics['mppi/native_search_active']:
             origin['native_pre_progress']=rows[-1]['route_completion']
-            location=directory/'origins'/f'{step:04d}';audit_origin(runner,origin,location)
+            location=directory/'origins'/f'{step:04d}';audit_origin(runner,origin,location,reward_only=reward_only)
             save_rows(directory/'prefix_steps.jsonl.gz',rows)
             item=dict(scene=scene,step=step,available=True,path=str(location.relative_to(runner.out)),
                 selection='first native risk after25, without inspecting WM or outcomes',prefix_steps=len(rows))

@@ -22,8 +22,23 @@ class TrackingContext:
     native_road: object = None
 
 class TrackingTrajectoryEvaluator:
+    DEFAULT_COST_WEIGHTS = dict(lateral=1., terminal_lateral=1., heading=.25,
+        correction=.05, steering_rate=.01, progress=.25, speed=1.,
+        road=20., obstacle=20., native_contact=20.)
+
+    @classmethod
+    def resolve_cost_weights(cls, overrides):
+        weights = dict(cls.DEFAULT_COST_WEIGHTS)
+        for name, raw in (overrides or {}).items():
+            value = float(raw)
+            if name not in weights or not math.isfinite(value) or value < 0:
+                raise ValueError(f'Invalid tracking cost weight: {name}={raw}')
+            weights[name] = value
+        return weights
+
     def __init__(self,cfg,*,control_dt):
         self.cfg=dict(cfg);self.dt=float(control_dt)
+        self.cost_weights=self.resolve_cost_weights(self.cfg.get('cost_weights'))
         if not self.cfg.get('enabled',False):raise ValueError('Tracking mode must be explicitly enabled.')
         self.horizon=int(self.cfg.get('prediction_steps',5))
         if self.horizon not in (5,10):raise ValueError('Tracking prediction_steps must be 5 or 10.')
@@ -114,14 +129,17 @@ class TrackingTrajectoryEvaluator:
         change=np.diff(np.concatenate((np.full((len(u),1),context.previous_action[0]),u[:,:H,0]),axis=1),axis=1)/float(self.cfg['action_scale'])
         # The immediate pedal is exact SAC. Future feedback may brake, so
         # explicitly penalize loss of progress rather than rewarding stopping.
-        cost=track.mean(1)+track[:,-1]+.25*align.mean(1)+.05*np.mean(delta**2,1)+.01*np.mean(change**2,1)
+        w=self.cost_weights
+        cost=w['lateral']*track.mean(1)+w['terminal_lateral']*track[:,-1]+w['heading']*align.mean(1)
+        cost+=w['correction']*np.mean(delta**2,1)
+        cost+=w['steering_rate']*np.mean(change**2,1)
         advancement=progress[:,-1]-progress[:,0]
-        cost+=.25*(np.maximum(advancement[0]-advancement,0)/float(self.cfg['lateral_scale']))**2
+        cost+=w['progress']*(np.maximum(advancement[0]-advancement,0)/float(self.cfg['lateral_scale']))**2
         speed_cost=np.zeros(len(u))
         if self.cfg.get('optimize_throttle',False):
             desired=context.feedback.target_speeds(states[:,1:].reshape(-1,4)).reshape(len(u),H)
             speed_cost=np.mean(((states[:,1:,2]-desired)/float(self.cfg['speed_scale']))**2,axis=1)
-            cost+=speed_cost
+            cost+=w['speed']*speed_cost
         road_cost=np.zeros(len(u));obstacle_cost=np.zeros(len(u))
         ego_length=context.vehicle.length+2*float(self.cfg.get('model_margin',.3))
         ego_width=context.vehicle.width+2*float(self.cfg.get('model_margin',.3))
@@ -148,7 +166,7 @@ class TrackingTrajectoryEvaluator:
             # Only potential body overlap contributes; distant CV uncertainty
             # never turns ordinary driving into blanket candidate rejection.
             obstacle_cost=np.mean(np.max(np.maximum(-separation,0)**2,axis=-1),axis=1)/context.vehicle.width**2
-        cost+=20*road_cost+20*obstacle_cost
+        cost+=w['road']*road_cost+w['obstacle']*obstacle_cost
         native_cost=np.zeros(len(u));native_clearance=np.full(len(u),np.inf)
         if self.cfg.get('native_road',False):
             if context.native_road is None:raise ValueError('Native road scoring requires actual contact geometry.')
@@ -157,7 +175,7 @@ class TrackingTrajectoryEvaluator:
             clearance,_=context.native_road.clearance(dense[:,1:],context.vehicle.length,context.vehicle.width)
             native_clearance=clearance.min(axis=1)
             native_cost=np.max(np.maximum(1-clearance/margin,0)**2,axis=1)
-            cost+=20*native_cost
+            cost+=w['native_contact']*native_cost
         finite=np.isfinite(cost)&np.isfinite(states).all((1,2))
         return dict(score=-cost,finite=finite,states=states,applied_actions=actual,tracking_cost=track.mean(1),heading_cost=align.mean(1),speed_cost=speed_cost,road_cost=road_cost,obstacle_cost=obstacle_cost,native_line_cost=native_cost,native_clearance=native_clearance,
             terminal_tracking_error=distance[:,-1],predicted_progress=progress[:,-1]-progress[:,0])

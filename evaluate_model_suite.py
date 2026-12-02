@@ -391,7 +391,8 @@ def _evaluate_checkpoint(
     save_steps = bool(benchmark.get("save_step_diagnostics", False))
     step_dir = (Path(str(benchmark.get("output_dir", SCRIPT_ROOT / "logs/benchmark"))) / "steps"
                 if save_steps or benchmark.get("enable_wandb", False) else None)
-    step_log = StepDiagnosticsLogger(step_dir, f"{version}_{cfg_raw.get('evaluation_stack', 'checkpoint')}_seed{cfg.seed}",
+    step_label = benchmark.get("step_log_variant", cfg_raw.get("evaluation_stack", "checkpoint"))
+    step_log = StepDiagnosticsLogger(step_dir, f"{version}_{step_label}_seed{cfg.seed}",
         wandb_cfg=cfg_raw if benchmark.get("enable_wandb", False) else None,
         compact=bool(benchmark.get("compact_step_logs", True)), stride=int(benchmark.get("step_log_stride", 10)))
     try:
@@ -411,6 +412,12 @@ def _evaluate_checkpoint(
             ):
                 raise RuntimeError("Requested evaluation stack is not active.")
         _print_evaluation_stack(stack_info)
+        retained = benchmark.get("retained_mppi")
+        if retained is not None:
+            if not (stack_info["residual"] and stack_info["mppi"]):
+                raise ValueError("A retained MPPI preset requires the full Lattice+SAC+MPPI stack.")
+            from Experiments.exp3.scoring.local_mppi import clone_for
+            agent.planner.local_mppi = clone_for(agent.planner, OmegaConf.to_container(retained, resolve=True))
         agent.eval()
         benchmark = cfg_raw.get("benchmark", {})
         paired_seeds = bool(benchmark.get("paired_episode_seeds", False))

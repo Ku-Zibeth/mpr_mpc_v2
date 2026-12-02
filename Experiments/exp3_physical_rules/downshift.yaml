@@ -1,0 +1,7 @@
+# Overlay on profiles/selected.yaml, calibrated pure-rule MPPI.
+mpr_mpc:
+  mppi:
+    tracking:
+      cost_weights:
+        correction: 0.11249999999999999
+        steering_rate: 0.037500000000000006

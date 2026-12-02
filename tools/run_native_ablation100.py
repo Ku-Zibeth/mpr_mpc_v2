@@ -16,6 +16,7 @@ import evaluate_ablation as ablation
 from evaluation_pairing import snapshot
 
 VARIANTS=tuple(ablation.VARIANTS)
+RETAINED_PAIR=(('Physical','full_mpr_mpc'),('Hybrid','full_mpr_mpc'))
 DEFAULT_SCENARIOS=ROOT/'scenarios/selected100.json'
 
 
@@ -24,11 +25,11 @@ def write_json(path,value):
     path.write_text(json.dumps(value,indent=2,allow_nan=False))
 
 
-def export_failures(out,rows):
+def export_failures(out,rows,variants=VARIANTS):
     directory=out/'failures';directory.mkdir(exist_ok=True)
     fields=['configuration','episode','scenario','episode_seed','traffic_seed','end_reason','native_success','final_success','strict_success','strict_failure_reason','episode_crash','episode_out_of_road','final_route_completion','actual_discounted_return','sum_cost','length']
     failed_seeds={};unsafe_seeds={}
-    for label,_ in VARIANTS:
+    for label,_ in variants:
         group=[r for r in rows if r['configuration']==label]
         failed=[r for r in group if float(r['final_success'])<.5]
         failed_seeds[label]=[int(r['scenario']) for r in failed]
@@ -42,12 +43,12 @@ def export_failures(out,rows):
     matrix=[]
     for scene in dict.fromkeys(int(r['scenario']) for r in rows):
         row={'scenario':scene};present=[]
-        for label,_ in VARIANTS:
+        for label,_ in variants:
             item=next((r for r in rows if r['configuration']==label and int(r['scenario'])==scene),None)
             row[f'{label}_failed']=None if item is None else int(float(item['final_success'])<.5)
             row[f'{label}_end_reason']=None if item is None else item['end_reason']
             if item is not None:present.append(row[f'{label}_failed'])
-        row.update(completed_groups=len(present),any_failed=int(any(present)),all_failed=int(len(present)==4 and all(present)))
+        row.update(completed_groups=len(present),any_failed=int(any(present)),all_failed=int(len(present)==len(variants) and all(present)))
         matrix.append(row)
     if matrix:
         with (directory/'failure_matrix.csv').open('w',newline='') as f:
@@ -146,11 +147,12 @@ def preserve_scenario_range(effective,parsed,scenarios):
 
 class EpisodeJournal:
     """Commit completed episodes before exporting any CSV or summary."""
-    def __init__(self,out,scenarios,seed):
+    def __init__(self,out,scenarios,seed,variants=VARIANTS):
         self.out=Path(out);self.scenarios=list(scenarios);self.seed=int(seed);self.records={}
+        self.variants=tuple(variants)
         for path in sorted((self.out/'completed').glob('*/*.json')):
             record=json.loads(path.read_text());row=record['row'];key=row_key(row)
-            if key in self.records or key[0] not in dict(VARIANTS) or key[1] not in self.scenarios:
+            if key in self.records or key[0] not in dict(self.variants) or key[1] not in self.scenarios:
                 raise ValueError(f'Invalid/duplicate episode journal: {path}')
             if int(row['test_seed'])!=self.seed:raise ValueError(f'Seed changed: {path}')
             self.records[key]=record
@@ -163,28 +165,29 @@ class EpisodeJournal:
         self.records[key]=record
 
     def rows(self):
-        return [self.records[(label,scene)]['row'] for label,_ in VARIANTS
+        return [self.records[(label,scene)]['row'] for label,_ in self.variants
                 for scene in self.scenarios if (label,scene) in self.records]
 
     def pending(self,label):
         return [scene for scene in self.scenarios if (label,scene) not in self.records]
 
     def export(self,summary=False):
-        rows=self.rows();atomic_csv(self.out/'episodes.csv',rows);export_failures(self.out,rows)
-        for label,_ in VARIANTS:
+        rows=self.rows();atomic_csv(self.out/'episodes.csv',rows);export_failures(self.out,rows,self.variants)
+        for label,_ in self.variants:
             group=[row for row in rows if row['configuration']==label]
             atomic_csv(self.out/f'episodes_{label}_seed{self.seed}.csv',group)
         if summary and rows:
             from evaluation_statistics import summarize_runs,paired_comparisons
             summaries=[]
-            for label,_ in VARIANTS:
+            for label,_ in self.variants:
                 group=[row for row in rows if row['configuration']==label]
                 if group:
                     result=summarize_runs(label,group,samples=2000,seed=20261124)
                     result['completed_episodes']=len(group);result['expected_episodes']=len(self.scenarios)
                     result['complete']=len(group)==len(self.scenarios);summaries.append(result)
             atomic_csv(self.out/'summary.csv',summaries);atomic_json(self.out/'summary.json',summaries)
-            atomic_csv(self.out/'paired_comparisons.csv',paired_comparisons(rows,samples=2000,seed=20261124))
+            pairs=(('Physical','Hybrid'),) if self.variants==RETAINED_PAIR else None
+            atomic_csv(self.out/'paired_comparisons.csv',paired_comparisons(rows,samples=2000,seed=20261124,pairs=pairs))
 
 
 def make_paired_env(cfg, out, label, references, observed, factory=None):
@@ -269,13 +272,22 @@ def import_compatible(source,journal,references,scenarios,seed):
 def main():
     import fcntl
     ap=argparse.ArgumentParser(description='Evaluate the retained WM200k+RL300k native-road release; collision means failure.')
-    ap.add_argument('--output-dir',type=Path,default=ROOT/'logs/selected_evaluation')
+    ap.add_argument('--output-dir',type=Path)
+    presets=ap.add_mutually_exclusive_group()
+    presets.add_argument('--retained-mppi',choices=['physical','hybrid'],
+                    help='Use a retained preset for D (Lattice+SAC+MPPI).')
+    presets.add_argument('--retained-pair',action='store_true',
+                         help='Run only the retained Physical and Hybrid MPPI presets.')
     ap.add_argument('--resume',action='store_true')
     ap.add_argument('--prepare-only',action='store_true')
     ap.add_argument('--smoke-steps',type=int,default=0,help='Technical truncated run on the first3 fixed maps, not formal evaluation.')
     args=ap.parse_args()
     if args.smoke_steps<0:raise ValueError('smoke-steps must be nonnegative')
-    out=args.output_dir.expanduser().resolve();out.mkdir(parents=True,exist_ok=True)
+    variants=RETAINED_PAIR if args.retained_pair else VARIANTS
+    default_run='selected_evaluation'+('_retained_pair' if args.retained_pair else
+                                       f'_{args.retained_mppi}' if args.retained_mppi else '')
+    out=(args.output_dir or ROOT/'logs'/default_run).expanduser().resolve()
+    out.mkdir(parents=True,exist_ok=True)
     lock=(out/'.runner.lock').open('a')
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError:raise RuntimeError(f'Another evaluation is already running in {out}')
@@ -299,14 +311,25 @@ def main():
     marker=out/'manifest.json'
     expected=dict(runner_protocol='selected_strict_v1',checkpoint_sha256=digest.hexdigest(),profile_sha256=profile_sha,
         scenarios=scenarios,seed=seed,smoke_steps=args.smoke_steps,success_definition='native arrival AND no collision at any episode step')
+    retained=None
+    if args.retained_mppi or args.retained_pair:
+        presets_path=ROOT/'profiles/retained_mppi.yaml'
+        retained=OmegaConf.load(presets_path)
+        expected['retained_mppi_sha256']=hashlib.sha256(presets_path.read_bytes()).hexdigest()
+        if args.retained_pair:expected['retained_pair']=True
+        else:expected['retained_mppi']=args.retained_mppi
     if marker.exists():
         if not args.resume:raise FileExistsError('Use --resume or a fresh output directory')
         previous=json.loads(marker.read_text())
+        if previous.get('retained_mppi')!=args.retained_mppi:
+            raise ValueError('Use the same retained MPPI preset when resuming.')
+        if bool(previous.get('retained_pair',False))!=args.retained_pair:
+            raise ValueError('Use the same retained-pair setting when resuming.')
         for key,value in expected.items():
             if previous.get(key)!=value:raise ValueError(f'Resume setting changed: {key}')
     else:
         if (out/'episodes.csv').exists():raise FileExistsError('Refusing to overwrite previous results')
-        atomic_json(marker,dict(expected,checkpoint=str(checkpoint),variants=dict(VARIANTS),environment_protocol=environment_protocol(raw)))
+        atomic_json(marker,dict(expected,checkpoint=str(checkpoint),variants=dict(variants),environment_protocol=environment_protocol(raw)))
     OmegaConf.save(raw,out/'config.yaml');atomic_json(out/'scenarios.json',dict(scenarios=scenarios))
     print(f'Checkpoint: {checkpoint}\nOutput: {out}\nEnvironment: {environment_protocol(raw)}\nSuccess: arrive AND no collision',flush=True)
     if args.prepare_only:return
@@ -324,7 +347,7 @@ def main():
             set_seed((seed+scene)%2**32);env.reset(seed=scene)
             if index==1 or index%10==0 or index==len(scenarios):print(f'[reset preflight {index}/{len(scenarios)}] scene={scene} OK',flush=True)
     finally:env.close()
-    journal=EpisodeJournal(out,scenarios,seed)
+    journal=EpisodeJournal(out,scenarios,seed,variants)
     for (label,scene),record in journal.records.items():
         if record['initial_hashes']!=references[scene]:raise RuntimeError(f'Resume initial state changed: {label}/{scene}')
     active={'label':None}
@@ -341,11 +364,16 @@ def main():
         return env
     suite.make_env=factory
     try:
-        for label,stack in VARIANTS:
+        for label,stack in variants:
             pending=journal.pending(label);print(f'\n=== {label}: completed={len(scenarios)-len(pending)}/{len(scenarios)}, remaining={len(pending)} ===',flush=True)
             if not pending:continue
             active['label']=label
             variant=OmegaConf.create(OmegaConf.to_container(raw,resolve=True));variant.evaluation_stack=stack
+            if args.retained_pair:
+                variant.benchmark.retained_mppi=retained[label.lower()]
+                variant.benchmark.step_log_variant=label
+            elif retained is not None and stack=='full_mpr_mpc':
+                variant.benchmark.retained_mppi=retained[args.retained_mppi]
             OmegaConf.save(variant,out/f'config_{label}.yaml')
             def save_episode(row):
                 from evaluation_success import apply_collision_failure
@@ -353,7 +381,7 @@ def main():
                 row.update(configuration=label,test_seed=seed,episode=all_scenarios.index(int(row['scenario']))+1,
                     traffic_seed=(int(row['scenario'])*1009+seed)%2**32)
                 journal.save(row,observed[int(row['scenario'])]);journal.export()
-                print(f"[saved {len(journal.records)}/{4*len(scenarios)}] {label} scene={row['scenario']} native_success={row['native_success']:.0f} success={row['final_success']:.0f}",flush=True)
+                print(f"[saved {len(journal.records)}/{len(variants)*len(scenarios)}] {label} scene={row['scenario']} native_success={row['native_success']:.0f} success={row['final_success']:.0f}",flush=True)
             suite._evaluate_checkpoint(variant,version,checkpoint,pending,on_episode=save_episode)
             journal.export(summary=True)
     finally:

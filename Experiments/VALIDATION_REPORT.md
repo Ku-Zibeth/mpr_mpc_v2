@@ -60,7 +60,7 @@ Pilot为两个并行进程，存在资源竞争。Nominal完整MPR-MPC P95约130
 2. 新Python子进程不会继承主进程Torch推理精度；原WM elite入口使用high，默认highest会改变活跃WM搜索结果。已对所有进程显式对齐high及单CPU线程，并写入metadata。对齐后完整回合的46个原WM日志控制点恢复为零误差。此修改恢复原入口语义，不是新的算法或参数选择。
 3. 原Coordinator会用完整规划时间覆盖同名MPPI字段：实验包装器只读保存覆盖前的局部时间，完整外部agent.act时间单独测量，未更改动作。
 
-早期工程目录`technical_20261130`、`pilot_20261130`、`pilot_final_20261130`均保留，不混入最终统计；后两次中断原因已留EXCLUDED说明。最终有效完整pilot为`validated_20261130`，最终两地图短测与续跑为`technical_final_20261130`。后续仅补充并发metadata及图表/报告，未重写完整pilot的控制结果；其采集manifest保留当时SHA，figure manifest记录重画的分析代码SHA。
+早期工程目录`technical_20261130`、`pilot_20261130`、`pilot_final_20261130`移至项目同级归档，不混入正式统计；中断原因见归档中的 EXCLUDED 说明。最终有效完整pilot为`validated_20261130`，最终两地图短测与续跑为`technical_final_20261130`。后续仅补充并发metadata及图表/报告，未重写完整pilot的控制结果；其采集manifest保留当时SHA，figure manifest记录重画的分析代码SHA。
 
 ## 尚不能支持的结论
 

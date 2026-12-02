@@ -119,4 +119,4 @@ Hybrid挽回地图7330955，但使7305189、7368301由成功变为越界失败�
 - `splits/`：固定开发、预留验证、测试、历史回归地图。
 - `tests/`：评分、采样不变性及诊断回归。
 
-真实原始结果保留在项目根目录的 `logs/exp3/cross_space_20261130/`；重点文件是 `RESULTS_SUMMARY.md`、`FINAL_REPORT.md`、`test_ranking/ranking_statistics.json`、`exp3b_realized_value/paired_value_statistics.json`、`exp3b_realized_value/summary.csv` 和 `final_audit/verification.json`。`figures/`保存20张正式图的PDF/SVG/600dpi PNG。源码迁移没有移动或重写这些历史记录。
+本指南记录旧协议与判断口径。旧数据已清理，当前正式结果见 [两种保留版复测](README.md)。

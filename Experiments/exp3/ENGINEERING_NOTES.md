@@ -2,7 +2,7 @@
 
 All152 existing/new tests pass. The first runtime check caught a device mismatch in an audit-only shadow: production Tracking MPPI samples on CPU while WM inference uses CUDA. Passing planner.device to a shadow changes RNG state format. clone_for now inherits the actual sampler device, with a regression test covering a CUDA model and CPU sampler. Production planner/sampling code was not edited.
 
-The failed engineering attempt remains in logs/exp3/main_run with its error records. The valid formal queue is logs/exp3/cross_space_20261130. The pre-registered map lists were retained exactly; the engineering fix did not select replacement maps.
+The failed engineering attempt and old result trees were removed before the retained-planner retest. The valid formal queue is logs/exp3/cross_space_20261130. The pre-registered map lists were retained exactly; the engineering fix did not select replacement maps.
 
 The real risk origin scene7153627/step67 passed both full-policy prefix replay and actual-action prefix plus captured functional history/RNG restoration. Regenerated source action, reference and private sampler state are checked before every candidate intervention. Pure lane-geometry caches depend on newly allocated map object IDs, so they are rebuilt; functional controller history is restored and compared.
 

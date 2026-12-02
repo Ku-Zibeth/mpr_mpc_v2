@@ -40,4 +40,4 @@ B与原物理相比有6个首动作不同（活跃步6/22），C有5个（5/22�
 
 应联合检查Strict Success、Crash、OOR、Route Completion、回报、成本和延迟。若未形成稳定正收益，继续保留原物理版本，不自动切换控制器。
 
-结构化证据：`results/active_smoke.json`、`results/verification.json`。本机完整原始技术日志在 `logs/wm_elite_active_smoke_20261125/`，未覆盖旧实验。
+结构化证据：`results/active_smoke.json`、`results/verification.json`。原始 smoke 临时日志已清理，复查使用上述结构化证据。

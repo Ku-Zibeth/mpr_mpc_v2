@@ -18,7 +18,21 @@
 - 原535维SAC输入、动作映射、Lattice生成、TD-MPC2及SAC权重均保持原样。
 - 周车密度 `0.075`，事故障碍概率 `0.8`，越界容忍固定 `0.1m`。
 - 测试种子 `20261127`；四组共享 [selected100.json](scenarios/selected100.json)。
-- 唯一正式评测配置：[profiles/selected.yaml](profiles/selected.yaml)。旧核心兼容接口保留，未再提供历史实验启动配置。
+- 基础评测配置为 [profiles/selected.yaml](profiles/selected.yaml)，指定新版 MPPI 时加载 [profiles/retained_mppi.yaml](profiles/retained_mppi.yaml)。
+
+## 当前选定的两版 MPPI
+
+两版都用同一个 Lattice＋SAC 上层。纯物理版只用车辆推演和物理代价评分，转向修正和变化系数为 `0.1125` 和 `0.0375`。混合版为归一化后的 `物理:Reward:终端Q = 1:0.25:0`。在已校准的 24 场景中，Lattice＋SAC、纯物理和混合分别严格成功 20、22、23 场。
+
+在原固定 100 场景上直接对比两种保留版：
+
+```bash
+bash scripts/evaluate_selected.sh --retained-pair
+```
+
+`--retained-pair` 只跑纯物理和混合两组，共 200 回合，使用同一批固定场景与初始状态核验。`--retained-mppi physical` 或 `--retained-mppi hybrid` 可在完整四组中单独替换 D 组。
+
+论文实验、历史对照和可视化的位置见 [保留文件索引](reports/INDEX.md)。
 
 ## 模型与环境
 
@@ -70,7 +84,7 @@ bash scripts/evaluate_selected.sh --smoke-steps 2 --output-dir logs/technical_sm
 ## 文件布局
 
 ```text
-profiles/selected.yaml       唯一保留的评测配置
+profiles/selected.yaml       基础评测配置
 models/                     权重说明及SHA256清单；权重文件仅在本地
 scenarios/selected100.json   固定100场景
 reports/selected_run/        原始记录、新口径汇总、失败清单及状态证据

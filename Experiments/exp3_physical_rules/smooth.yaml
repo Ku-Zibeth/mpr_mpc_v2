@@ -1,0 +1,7 @@
+# Overlay on profiles/selected.yaml for the evaluated Smooth rules version.
+mpr_mpc:
+  mppi:
+    tracking:
+      cost_weights:
+        correction: 0.075
+        steering_rate: 0.025

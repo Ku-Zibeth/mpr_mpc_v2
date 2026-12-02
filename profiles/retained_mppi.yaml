@@ -1,0 +1,12 @@
+# Options for the retained Local MPPI variants in the full Lattice+SAC stack.
+physical:
+  physical_cost_weights:
+    correction: 0.11249999999999999
+    steering_rate: 0.037500000000000006
+hybrid:
+  joint_objective:
+    physical_scale: 0.010872365906834602
+    reward_scale: 0.01
+    q_scale: 0.10408107191324234
+    reward_weight: 0.25
+    q_weight: 0.0
