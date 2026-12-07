@@ -2,9 +2,9 @@
 
 本目录独立实现 Experiment 2（规划–执行偏差）和 Experiment 5（控制执行扰动鲁棒性）。不训练网络，不修改WM/SAC、Lattice、Tracker、Tracking MPPI、环境奖励或原生终止条件。不修改 `profiles/selected.yaml`。控制实验参数在 `config.yaml` 预先固定。
 
-当前 Experiment 3 独立入口为 `Experiments/exp3/retest.py`，见 [两种保留版的复测协议](exp3/README.md)。本目录的 `run.sh --experiment all` 只运行实验 2 和 5。
+所有本地结果从 [数据索引](RESULTS.md) 进入。当前 Experiment 3 独立入口为 `Experiments/exp3/retest.py`，见 [两种保留版的复测协议](exp3/README.md)。本目录的 `run.sh --experiment all` 只运行实验 2 和 5。
 
-2026-12-01目录迁移时，正在续跑的 `formal_20261130_184053` 已保存原代码快照到该结果目录的 `runtime_before_exp3_move/`，并从快照继续原任务。训练权重仅通过原路径链接，没有复制；已完成数据及原manifest不变。普通 `--resume --output-dir ...` 会自动选择已登记的快照，避免新增Exp3源码触发旧实验的递归指纹拒绝。
+旧正式运行的源代码快照保存在 `formal_20261130_184053/runtime_before_exp3_move.tar.gz`。该轮旧 B 数据已清理，旧 A 的原始数据与配对起点供新版 B 使用。结果迁入 `Experiments/results/` 后，`logs/` 下的原路径通过符号链接兼容已有运行和历史记录。
 
 ## 两组方法
 
@@ -30,9 +30,10 @@ Experiments/
   plotting/               真实地图/实际位姿科研图，PDF/SVG/600dpi PNG
   tests/                  扰动、配对、时序、几何与统计回归
   exp3/                   跨空间预测价值：真实候选排序、H1配对、固定参考与完整闭环
+  results/                本地实验结果和历史运行档案
 ```
 
-输出统一在 `logs/paper_experiments/<run_id>/`，包括manifest、配置、原子完成记录、每回合压缩JSONL、实际轨迹NPZ、实际地图几何、统计表、绘图源数据及 `FINAL_REPORT.md`。同一输出目录严格核对模型、代码和协议，不覆盖旧结果。
+输出统一在 `Experiments/results/paper_experiments/<run_id>/`，包括manifest、配置、原子完成记录、每回合压缩JSONL、实际轨迹NPZ、实际地图几何、统计表、绘图源数据及 `FINAL_REPORT.md`。同一输出目录严格核对模型、代码和协议，不覆盖旧结果。
 
 ## Exp2：执行质量与固定参考分支
 
@@ -64,15 +65,35 @@ Experiments/
 
 单个固定噪声种子对应 **2000个完整回合**（200无扰动＋1800扰动），另加固定参考局部分支及其前缀重建。三个噪声种子将完整回合数增加到3200；不重复无扰动。三种扰动单独测试，不做全排列。
 
+## 复用 A 并运行保留版 Hybrid B
+
+`--reuse-a` 从已完成的旧实验读取 A 的回合和固定参考分支。启动时核对场景、推理环境、权重和有效配置，按旧 A 的初始哈希复核 MetaDrive 重置。固定参考只重放到原起点来重建状态，旧 A 的后续轨迹直接用于配对。
+
+```bash
+cd /home/kzb/kzb_code/tdmpc2/mpr_mpc_v2
+set -o pipefail
+old="$PWD/Experiments/results/paper_experiments/formal_20261130_184053"
+out="$PWD/Experiments/results/paper_experiments/formal_hybrid_20261202"
+mkdir -p "$out"
+
+bash Experiments/run.sh --experiment all \
+  --methods A_lattice_sac B_mpr_mpc_retained_hybrid \
+  --reuse-a "$old" --scenario-file "$old/scenarios.json" --scenario-count 100 \
+  --perturbations gain noise delay --severity-levels nominal mild moderate severe \
+  --noise-seeds 1 --jobs 1 --resume --output-dir "$out" 2>&1 | tee -a "$out/run.log"
+```
+
+使用同一命令继续运行。保留 A 数据源目录和运行期间的配置，以便复用原始记录和继续评测。最终图表与配对统计写入新目录。
+
 ## 正式运行（不会自动启动）
 
 ```bash
 (
 set -euo pipefail
 cd /home/kzb/kzb_code/tdmpc2/mpr_mpc_v2
-out="$PWD/logs/paper_experiments/formal_$(date +%Y%m%d_%H%M%S)"
+out="$PWD/Experiments/results/paper_experiments/formal_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$out"
-printf '%s\n' "$out" > logs/paper_experiments/latest_run.txt
+printf '%s\n' "$out" > Experiments/results/paper_experiments/latest_run.txt
 bash Experiments/run.sh \
   --experiment all \
   --methods A_lattice_sac B_mpr_mpc_lambda0p5_q \
@@ -88,7 +109,7 @@ bash Experiments/run.sh \
 
 ```bash
 cd /home/kzb/kzb_code/tdmpc2/mpr_mpc_v2
-out="$(cat logs/paper_experiments/latest_run.txt)"
+out="$(cat Experiments/results/paper_experiments/latest_run.txt)"
 set -o pipefail
 bash Experiments/run.sh --experiment all \
   --methods A_lattice_sac B_mpr_mpc_lambda0p5_q \
@@ -102,7 +123,7 @@ bash Experiments/run.sh --experiment all \
 
 ```bash
 cd /home/kzb/kzb_code/tdmpc2/mpr_mpc_v2
-out="$(cat logs/paper_experiments/latest_run.txt)"
+out="$(cat Experiments/results/paper_experiments/latest_run.txt)"
 bash Experiments/run.sh --plot-only --output-dir "$out"
 ```
 
@@ -110,7 +131,7 @@ bash Experiments/run.sh --plot-only --output-dir "$out"
 
 ```bash
 bash Experiments/run.sh --experiment all --scenario-count 2 --smoke --jobs 1 \
-  --output-dir logs/paper_experiments/technical_new
+  --output-dir Experiments/results/paper_experiments/technical_new
 ```
 
 `--experiment exp2` 只运行无扰动及固定参考；`--experiment exp5` 运行无扰动与扰动。合并的正式实验应使用 `all`，确保无扰动只采集一次。`--skip-fixed-reference` 仅用于明确的接口检查，不可宣称完成Exp2-B。

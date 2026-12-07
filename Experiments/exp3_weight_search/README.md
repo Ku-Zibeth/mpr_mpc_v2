@@ -3,7 +3,7 @@
 ## 定向融合历史结果
 
 Hybrid4 未通过开发门槛，源代码与逐步候选分支已移出项目目录。
-保留 [定向融合报告](../../logs/exp3/targeted_fusion_20261201/REPORT.md)、汇总和图表供复查。保留的混合控制器是下文的 R025。
+当前混合控制器为下文的 R025。保留的结果和复测路径见 [数据索引](../RESULTS.md)。
 
 ## 上一轮权重实验
 
@@ -17,11 +17,11 @@ Hybrid4 未通过开发门槛，源代码与逐步候选分支已移出项目目
 
 用 20 张开发地图的已标记候选筛选 8 组权重。按真实五步收益选出 Reward-only 和 Reward+Q 各一组，在开发集固定参考试验后锁定一组。新地图用相同场景、环境状态和随机种子跑 Physical MPPI 和锁定方案的完整回合，并重复同参考 1 秒的执行对照。成功率口径为到达终点且全程无碰撞。所有结果按地图配对。
 
-从仓库根目录启动或续跑。原实验数据应保存在 `logs/exp3/cross_space_20261130`，权重应保存在 `models/wm200k_rl300k.pt`。
+从仓库根目录启动或续跑。原实验数据应保存在 `Experiments/results/exp3/cross_space_20261130`，权重应保存在 `models/wm200k_rl300k.pt`。
 
 ```bash
 set -o pipefail
-out="$PWD/logs/exp3/joint_weights_sweep_20261201"
+out="$PWD/Experiments/results/exp3/joint_weights_sweep_20261201"
 mkdir -p "$out"
 MUJOCO_GL=egl /home/kzb/anaconda3/envs/tdmpc2/bin/python -u \
   Experiments/exp3_weight_search/run.py --output-dir "$out" 2>&1 | tee -a "$out/run.log"

@@ -14,7 +14,7 @@
 
 ```bash
 set -o pipefail
-out="$PWD/logs/exp3_physical_rules/weights_20261201"
+out="$PWD/Experiments/results/exp3_physical_rules/weights_20261201"
 mkdir -p "$out"
 MUJOCO_GL=egl /home/kzb/anaconda3/envs/tdmpc2/bin/python -u \
   Experiments/exp3_physical_rules/run.py --output-dir "$out" --jobs 4 \

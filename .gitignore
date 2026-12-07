@@ -21,3 +21,6 @@ model_checkpoints/
 *.npz
 .DS_Store
 *.onnx
+
+# Local simulation outputs and archived experiment runtimes
+/Experiments/results/

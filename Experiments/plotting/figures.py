@@ -3,7 +3,7 @@ from pathlib import Path
 import csv,json
 import numpy as np
 import matplotlib.pyplot as plt
-from Experiments.common.io import METHODS,ROOT,read_steps,save_json,atomic_csv,sha
+from Experiments.common.io import METHODS,RETAINED_HYBRID,ROOT,read_steps,save_json,atomic_csv,sha
 from Experiments.plotting.paper_style import COLORS,LABELS,style,save
 from Experiments.plotting.road_renderer import road,inset,actor_patch
 
@@ -17,6 +17,7 @@ def val(row,key):
     except (TypeError,ValueError):return np.nan
 
 def plot_all(out,manifest):
+    methods=(METHODS[0],RETAINED_HYBRID) if RETAINED_HYBRID in manifest["methods"] else METHODS
     style()
     episodes=[json.loads(p.read_text()) for p in sorted((out/'completed').glob('*/*.json'))]
     if not episodes:raise RuntimeError('No executed episodes; refusing to fabricate figures')
@@ -29,10 +30,10 @@ def plot_all(out,manifest):
     def load_geometry(row):return json.loads((out/row['road_geometry_path']).read_text())
     def xy(row):
         with np.load(out/row['trajectory_path']) as a:return a['positions'].copy()
-    paired_scenes=[s for s in manifest['scenarios'] if all((m,s,'nominal',0.,1) in lookup for m in METHODS)]
+    paired_scenes=[s for s in manifest['scenarios'] if all((m,s,'nominal',0.,1) in lookup for m in methods)]
     # Every available complete paired map; no best-case screening.
     for scene in paired_scenes:
-        rs=[lookup[m,scene,'nominal',0.,1] for m in METHODS];geo=load_geometry(rs[0]);fig,ax=plt.subplots(figsize=(8,6))
+        rs=[lookup[m,scene,'nominal',0.,1] for m in methods];geo=load_geometry(rs[0]);fig,ax=plt.subplots(figsize=(8,6))
         road(ax,geo);traces=[];data={}
         for r in rs:
             p=xy(r);m=r['method'];traces.append((p,COLORS[m],LABELS[m]));data[m]=p.tolist()
@@ -54,24 +55,24 @@ def plot_all(out,manifest):
     save_json(out/'exp2/paper_case_selection.json',dict(rule=manifest['protocol']['paper_cases']['selection'],scenes=chosen,
         available_outcome_strata=sorted({r['transition'] for r in transitions})))
     for scene in chosen:
-        pair=[lookup[m,scene,'nominal',0.,1] for m in METHODS];traces=[read_steps(out/r['telemetry_path']) for r in pair]
+        pair=[lookup[m,scene,'nominal',0.,1] for m in methods];traces=[read_steps(out/r['telemetry_path']) for r in pair]
         keys=['actual_lateral_tracking_error','actual_heading_tracking_error_deg','actual_min_obstacle_clearance',
               'actual_road_boundary_clearance','planning_execution_risk_gap','selected_steering','steering_rate','lateral_jerk']
         labels=['Lateral error (m)','Heading error (deg)','Obstacle clearance (m)','Road clearance (m)',
                 'Risk gap','Steering command','Steering rate (1/s)','Lateral jerk (m/s³)']
         fig,axes=plt.subplots(4,2,figsize=(10,10))
         for ax,key,label in zip(axes.flat,keys,labels):
-            for method,trace in zip(METHODS,traces):
+            for method,trace in zip(methods,traces):
                 ax.plot([r['post_time'] for r in trace],[np.nan if r.get(key) is None else r[key] for r in trace],color=COLORS[method],label=LABELS[method])
             for r in traces[1]:
-                if r['mppi_first_action_changed']:ax.axvspan(r['pre_time'],r['post_time'],color=COLORS[METHODS[1]],alpha=.05,lw=0)
+                if r['mppi_first_action_changed']:ax.axvspan(r['pre_time'],r['post_time'],color=COLORS[methods[1]],alpha=.05,lw=0)
             ax.set_ylabel(label);ax.set_xlabel('Simulation time (s)')
         axes[0,0].legend(fontsize=8);fig.tight_layout();done(fig,out/'exp2/figures'/f'figure3_scene_{scene}',dict(keys=keys,raw=[r['telemetry_path'] for r in pair]))
     # Fixed-reference true paired execution, with real body/time snapshots.
     pairs=sorted((out/'exp2/fixed_reference_pairs').glob('*/pair.json'))
     for pairfile in pairs[:8]:
         pair=json.loads(pairfile.read_text());fig,axes=plt.subplots(1,2,figsize=(10,4));ref=np.asarray(pair['fixed_reference']['xy']);data={}
-        for ax,method in zip(axes,METHODS):
+        for ax,method in zip(axes,methods):
             directory=pairfile.parent;trace=read_steps(directory/(method+'.jsonl.gz'))
             geo=json.loads((directory/(method+'_road.json')).read_text());road(ax,geo)
             ax.plot(ref[:,0],ref[:,1],ls='--',color='.5',label='Frozen SAC reference')
@@ -95,10 +96,10 @@ def plot_all(out,manifest):
     fig,axes=plt.subplots(1,5,figsize=(13,3.5))
     units=['Lateral RMSE (m)','Heading RMSE (deg)','Min body clearance (m)','Risk gap (dimensionless)','Lateral jerk RMS (m/s³)']
     for ax,key,label in zip(axes,fields,units):
-        arrays=[np.array([val(r,key) for r in nominal if r['method']==m]) for m in METHODS]
+        arrays=[np.array([val(r,key) for r in nominal if r['method']==m]) for m in methods]
         arrays=[v[np.isfinite(v)] for v in arrays]
         bp=ax.boxplot([v if len(v) else [np.nan] for v in arrays],patch_artist=True,tick_labels=['Baseline','Ours'])
-        for patch,m in zip(bp['boxes'],METHODS):patch.set_facecolor(COLORS[m]);patch.set_alpha(.4)
+        for patch,m in zip(bp['boxes'],methods):patch.set_facecolor(COLORS[m]);patch.set_alpha(.4)
         ax.set_title(label.replace(' (','\n('),fontsize=8)
     fig.tight_layout();done(fig,out/'exp2/figures/figure4_execution_statistics',dict(fields=fields,unit='episode'))
     diagnostic=json.loads((out/'exp2/intervention_summary.json').read_text())
@@ -119,7 +120,7 @@ def plot_all(out,manifest):
     kinds=['gain','noise','delay'];names=['Steering gain loss','Steering noise','Actuation delay']
     robustness=read_csv(out/'exp5/robustness_metrics.csv')
     def curve(ax,metric,kind,*,degradation=False):
-        for method in METHODS:
+        for method in methods:
             rows=sorted([r for r in summaries if r['method']==method and r['condition'] in ['nominal',kind]],key=lambda r:r['severity'])
             if not rows:continue
             x=np.asarray([r['severity']*100 if kind=='delay' else r['severity'] for r in rows])
@@ -145,7 +146,7 @@ def plot_all(out,manifest):
         axes[0,0].legend(fontsize=7);fig.tight_layout();done(fig,out/'exp5/figures'/f'figure{number}_metrics',dict(metrics=metrics,summaries=summaries))
     for i,scene in enumerate(chosen):
         kind=kinds[i%3];severity=manifest['protocol']['perturbations'][kind][2]
-        cases=[[lookup.get((m,scene,k,s,manifest['noise_seeds'][0] if k=='noise' else 1)) for m in METHODS] for k,s in [('nominal',0.),(kind,severity)]]
+        cases=[[lookup.get((m,scene,k,s,manifest['noise_seeds'][0] if k=='noise' else 1)) for m in methods] for k,s in [('nominal',0.),(kind,severity)]]
         if any(r is None for pair in cases for r in pair):continue
         fig,axes=plt.subplots(1,2,figsize=(11,4.5));data={}
         for ax,rows,title in zip(axes,cases,['Nominal',f'Moderate {kind}']):
@@ -160,13 +161,21 @@ def plot_all(out,manifest):
     fig,axes=plt.subplots(2,2,figsize=(9,7));keys=['risk_trigger_rate','intervention_rate','steering_correction','wm_active_update_rate']
     for ax,key in zip(axes.flat,keys):
         for kind,name in zip(kinds,names):
-            data=sorted([r for r in summaries if r['method']==METHODS[1] and r['condition'] in ('nominal',kind)],key=lambda r:r['severity'])
+            data=sorted([r for r in summaries if r['method']==methods[1] and r['condition'] in ('nominal',kind)],key=lambda r:r['severity'])
             maximum=max(manifest['protocol']['perturbations'][kind]);ax.plot([r['severity']/maximum for r in data],[val(r,key) for r in data],'o-',label=name)
         ax.set_xlabel('Normalized severity (types reported separately)');ax.set_ylabel(key.replace('_',' '))
     axes[0,0].legend(fontsize=7);fig.tight_layout();done(fig,out/'exp5/figures/figure11_intervention_severity',dict(keys=keys,summaries=summaries))
     # Actual data only; missing fixed origins/conditions remain explicit.
     coverage=json.loads((out/'exp2/fixed_reference_coverage.json').read_text()) if (out/'exp2/fixed_reference_coverage.json').exists() else None
-    report=f'''# Frozen MPR-MPC paper experiments\n\n{'TECHNICAL SMOKE: episodes cut at 60 steps; success rates are not full-task results.' if manifest['smoke'] else 'Fixed-scene regression/pilot; not a new independent generalization test.'}\n\nCompleted full/technical episode records: {len(episodes)}; unique maps: {len(set(r['scenario'] for r in episodes))}.\n\nModel SHA256: `{manifest['checkpoint_sha256']}`. Baseline: Lattice+SAC; Ours: WMEliteMPPI weight=0.5, terminal Q=true, original physical final selection. No training or parameter search.\n\n## Results\n\n| Method | Condition | Severity | Episodes | Strict success | Collision | OOR | Lateral RMSE m | Heading RMSE deg | Planning P95 ms |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n'''
+    if methods[1]==RETAINED_HYBRID:
+        joint=manifest['protocol']['methods'][RETAINED_HYBRID]['joint_objective']
+        method_label=(f"Retained hybrid MPPI, reward weight={joint['reward_weight']:g}, "
+                      f"terminal Q weight={joint['q_weight']:g}.")
+    else:
+        method_label='WMEliteMPPI weight=0.5, terminal Q=true, original physical final selection.'
+    reuse=manifest.get('reused_baseline')
+    baseline_note=f" A episodes and fixed-reference traces reused from `{reuse['directory']}`." if reuse else ''
+    report=f'''# Frozen MPR-MPC paper experiments\n\n{'TECHNICAL SMOKE: episodes cut at 60 steps; success rates are not full-task results.' if manifest['smoke'] else 'Fixed-scene regression/pilot; not a new independent generalization test.'}\n\nCompleted full/technical episode records: {len(episodes)}; unique maps: {len(set(r['scenario'] for r in episodes))}.\n\nModel SHA256: `{manifest['checkpoint_sha256']}`. Baseline: Lattice+SAC; Ours: {method_label}{baseline_note} No training or parameter search.\n\n## Results\n\n| Method | Condition | Severity | Episodes | Strict success | Collision | OOR | Lateral RMSE m | Heading RMSE deg | Planning P95 ms |\n|---|---|---:|---:|---:|---:|---:|---:|---:|---:|\n'''
     def fmt(v):return 'NA' if v is None or not np.isfinite(v) else f'{v:.4f}'
     for r in summaries:report+='| '+ ' | '.join([r['method'],r['condition'],str(r['severity']),str(r['episodes'])]+[fmt(r.get(k)) for k in ['success','crash','out_of_road','lateral_rmse_m','heading_rmse_deg','total_planning_p95_ms']])+' |\n'
     report+='\n## Fixed reference and causal scope\n\n'+json.dumps(coverage,indent=2)+'\n\nFixed-reference branches replay actual controls AND planner calls, verify state/RNG/history and identical reference. The original Tracker is fed actual current state on the frozen path. Only the first proposal carrier control is replaced by this exact Tracker command; existing feedback-rollout offsets, sampling and selection remain unchanged. No SAC calls occur inside the local comparison window. Primary 0.5s and secondary 1.0s metrics report common valid horizons and early termination.\n'

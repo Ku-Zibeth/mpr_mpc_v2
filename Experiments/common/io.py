@@ -7,6 +7,7 @@ from tools.run_native_ablation100 import atomic_csv as _atomic_csv
 
 ROOT=Path(__file__).resolve().parents[2]
 METHODS=('A_lattice_sac','B_mpr_mpc_lambda0p5_q')
+RETAINED_HYBRID='B_mpr_mpc_retained_hybrid'
 
 def sha(path):
     h=hashlib.sha256()

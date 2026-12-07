@@ -33,7 +33,7 @@ class Recorder:
         jerk=(acceleration-self.previous_acceleration)/self.dt if self.previous_acceleration is not None else [None,None]
         self.previous_acceleration=acceleration
         crash=any(bool(info.get(k,False)) for k in ('crash','crash_vehicle','crash_object','crash_building','crash_human','crash_sidewalk'))
-        mp=bool(plan.stage.use_mppi) if plan is not None else method=='B_mpr_mpc_lambda0p5_q'
+        mp=bool(plan.stage.use_mppi) if plan is not None else method.startswith('B_')
         m=metrics if metrics is not None else plan.metrics
         diagnostic={key:(m.get('mppi/'+key) if mp else None) for key in MPPI_FIELDS}
         nominal=np.asarray(plan.refined_actions[0].detach().cpu()) if plan is not None else np.asarray(perturbation['nominal_action'])

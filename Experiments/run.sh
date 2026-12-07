@@ -21,6 +21,10 @@ for ((i=0;i<${#args[@]};i++)); do
     --output-dir=*) output_dir="${args[i]#--output-dir=}" ;;
   esac
 done
+if [[ -n "$output_dir" && -f "$output_dir/LEGACY_B_REMOVED.json" ]]; then
+  printf 'This directory retains the original A only. Use the new paired output directory.\n' >&2
+  exit 1
+fi
 if [[ "$resume_requested" == true && -n "$output_dir" && -f "$output_dir/exp3_relocation_runtime.json" ]]; then
   saved_launcher="$output_dir/runtime_before_exp3_move/Experiments/run.sh"
   if [[ ! -f "$saved_launcher" ]]; then

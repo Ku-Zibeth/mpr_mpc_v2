@@ -4,7 +4,7 @@ import csv,json
 import numpy as np
 from scipy.stats import binomtest
 from evaluation_statistics import cluster_intervals
-from Experiments.common.io import METHODS,save_json,atomic_csv,read_steps
+from Experiments.common.io import METHODS,RETAINED_HYBRID,save_json,atomic_csv,read_steps
 
 FIELDS={'success':'final_success','native_success':'native_success','crash':'episode_crash',
     'out_of_road':'episode_out_of_road','route_completion':'final_route_completion','reward':'return',
@@ -29,7 +29,7 @@ def failure_labels(row):
     if row.get('collision_sidewalk'):labels.append('road_contact')
     return ';'.join(labels) if labels else 'Unclassified'
 
-def fixed_reference_statistics(out,samples,seed):
+def fixed_reference_statistics(out,samples,seed,methods=METHODS):
     path=out/'exp2/fixed_reference_metrics.csv'
     if not path.exists():return
     with path.open() as stream:rows=list(csv.DictReader(stream))
@@ -38,10 +38,10 @@ def fixed_reference_statistics(out,samples,seed):
         'common_road_clearance_minimum','common_mean_planning_execution_risk_gap','common_lateral_jerk_rms']
     for window in sorted({int(r['window_steps']) for r in rows}):
         groups={m:{(int(r['scenario']),int(r['origin_step'])):r for r in rows
-                   if r['method']==m and int(r['window_steps'])==window} for m in METHODS}
+                   if r['method']==m and int(r['window_steps'])==window} for m in methods}
         diffs=[]
-        for key in sorted(set(groups[METHODS[0]])&set(groups[METHODS[1]])):
-            a,b=(groups[m][key] for m in METHODS)
+        for key in sorted(set(groups[methods[0]])&set(groups[methods[1]])):
+            a,b=(groups[m][key] for m in methods)
             diff=dict(scenario=key[0],origin_step=key[1],window_steps=window)
             for field in fields:
                 va=float(a[field]) if a.get(field) else float('nan')
@@ -64,13 +64,13 @@ def fixed_reference_statistics(out,samples,seed):
         atomic_csv(out/'exp2'/f'fixed_reference_paired_window{window}.csv',diffs)
     save_json(out/'exp2/fixed_reference_statistics.json',paired)
 
-def intervention_analysis(out,episodes,samples,seed):
+def intervention_analysis(out,episodes,samples,seed,methods=METHODS):
     rows=[]
     def mean(values):
         v=[float(x) for x in values if x is not None and np.isfinite(x)]
         return float(np.mean(v)) if v else None
     for episode in episodes:
-        if episode['method']!=METHODS[1]:continue
+        if episode['method']!=methods[1]:continue
         trace=read_steps(out/episode['telemetry_path'])
         for population,steps in [('all_steps',trace),('active_search_steps',[r for r in trace if (r['mppi'].get('native_search_active') or 0)>0])]:
             item={k:episode[k] for k in ['method','scenario','condition','severity','noise_seed']}
@@ -118,6 +118,7 @@ def analyze(out,protocol):
     for p in sorted((out/'completed').glob('*/*.json')):
         rows.append(json.loads(p.read_text()))
     if not rows:return
+    methods=(METHODS[0],RETAINED_HYBRID) if RETAINED_HYBRID in protocol['methods'] else METHODS
     samples=protocol['bootstrap_samples'];seed=protocol['bootstrap_seed']
     nominal=[r for r in rows if r['condition']=='nominal']
     atomic_csv(out/'exp2/episodes.csv',nominal);atomic_csv(out/'exp5/episodes.csv',rows)
@@ -146,8 +147,8 @@ def analyze(out,protocol):
     comparisons=[];transitions=[]
     conditions=sorted({(r['condition'],r['severity']) for r in rows})
     for kind,severity in conditions:
-        a={(r['scenario'],r['noise_seed']):r for r in rows if r['method']==METHODS[0] and (r['condition'],r['severity'])==(kind,severity)}
-        b={(r['scenario'],r['noise_seed']):r for r in rows if r['method']==METHODS[1] and (r['condition'],r['severity'])==(kind,severity)}
+        a={(r['scenario'],r['noise_seed']):r for r in rows if r['method']==methods[0] and (r['condition'],r['severity'])==(kind,severity)}
+        b={(r['scenario'],r['noise_seed']):r for r in rows if r['method']==methods[1] and (r['condition'],r['severity'])==(kind,severity)}
         common=sorted(set(a)&set(b))
         if not common:continue
         differences=[dict(scenario=s,**{name:number(b[s,n],source)-number(a[s,n],source) for name,source in FIELDS.items()}) for s,n in common]
@@ -203,14 +204,14 @@ def analyze(out,protocol):
         scenes=sorted({r['scenario'] for r in rows})
         for scene in scenes:
             vals=[]
-            for method in METHODS:
+            for method in methods:
                 affected=[r for r in grouped.get((method,kind,severity),[]) if r['scenario']==scene]
                 base=nom.get((method,scene))
                 vals.append(float(base['final_success'])-np.mean([r['final_success'] for r in affected]) if base and affected else None)
             if None not in vals:diffs.append(dict(scenario=scene,robustness_gain_pp=100*(vals[0]-vals[1])))
         if diffs:gains.append(dict(condition=kind,severity=severity,**bootstrap_difference(diffs,['robustness_gain_pp'],samples,seed)))
     auc=[]
-    for method in METHODS:
+    for method in methods:
         for kind in protocol['perturbations']:
             entries=sorted([r for r in robust if r['method']==method and r['condition']==kind],key=lambda r:r['severity'])
             values=[(0.,1.)]+[(r['severity']/max(protocol['perturbations'][kind]),r['retention']) for r in entries]
@@ -230,6 +231,6 @@ def analyze(out,protocol):
                 item.update(cluster_intervals(scene_rows,{'normalized_retention_auc':('auc','p0')},samples=samples,seed=seed))
             auc.append(item)
     atomic_csv(out/'exp5/robustness_metrics.csv',robust);save_json(out/'exp5/robustness_gain.json',gains);atomic_csv(out/'exp5/robustness_auc.csv',auc)
-    fixed_reference_statistics(out,samples,seed)
-    intervention_analysis(out,rows,samples,seed)
+    fixed_reference_statistics(out,samples,seed,methods)
+    intervention_analysis(out,rows,samples,seed,methods)
     return rows,summaries,comparisons

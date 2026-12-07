@@ -9,12 +9,12 @@ import torch
 from omegaconf import OmegaConf
 from common.seed import set_seed
 from tools.run_native_ablation100 import make_paired_env
-from Experiments.common.io import METHODS,sha,save_json
-from Experiments.common.model_factory import raw_config,configure_inference
+from Experiments.common.io import METHODS,RETAINED_HYBRID,sha,save_json
+from Experiments.common.model_factory import raw_config,configure_inference,retained_hybrid_options
 
 def fingerprints():
     paths=list((ROOT/'Experiments').rglob('*.py'))+[ROOT/'Experiments/config.yaml']
-    paths+=list((ROOT/'planning').glob('*.py'))+list((ROOT/'wm_elite_mppi').glob('*.py'))+[ROOT/'profiles/selected.yaml',ROOT/'env/env.py']
+    paths+=list((ROOT/'planning').glob('*.py'))+list((ROOT/'wm_elite_mppi').glob('*.py'))+[ROOT/'profiles/selected.yaml',ROOT/'profiles/retained_mppi.yaml',ROOT/'env/env.py']
     return {str(p.relative_to(ROOT)):sha(p) for p in paths}
 
 def jobs_for(args,protocol):
@@ -34,7 +34,8 @@ def jobs_for(args,protocol):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--experiment',choices=['exp2','exp5','all'],default='all')
-    p.add_argument('--methods',nargs='+',choices=METHODS,default=list(METHODS))
+    p.add_argument('--methods',nargs='+',choices=(*METHODS,RETAINED_HYBRID),default=list(METHODS))
+    p.add_argument('--reuse-a',type=Path,help='Reuse formal A results with the retained hybrid B method')
     p.add_argument('--scenario-file',type=Path,default=ROOT/'scenarios/selected100.json')
     p.add_argument('--scenario-count',type=int,default=100)
     p.add_argument('--perturbations',nargs='+',choices=['gain','noise','delay'],default=['gain','noise','delay'])
@@ -62,18 +63,37 @@ def main():
         return
     if args.jobs not in (1,2) or args.scenario_count<1:p.error('Use 1-2 jobs and positive scenario-count')
     if len(set(args.methods))!=len(args.methods) or len(set(args.noise_seeds))!=len(args.noise_seeds):p.error('Duplicate methods/noise seeds')
+    reused_methods=[METHODS[0],RETAINED_HYBRID]
+    if args.reuse_a and (args.methods!=reused_methods or args.skip_fixed_reference):
+        p.error('--reuse-a requires A followed by retained hybrid B and fixed-reference testing')
+    if RETAINED_HYBRID in args.methods and METHODS[1] in args.methods:
+        p.error('Run the two B implementations in separate output directories')
+    if (out/'LEGACY_B_REMOVED.json').exists():
+        p.error('This directory retains the original A only. Launch the new paired run in a different output directory.')
     protocol=OmegaConf.to_container(OmegaConf.load(ROOT/'Experiments/config.yaml'),resolve=True)
     payload=json.loads(args.scenario_file.read_text());all_scenes=payload['scenarios'] if isinstance(payload,dict) else payload
     if len(set(all_scenes))!=len(all_scenes) or any(type(x) is not int or x<0 for x in all_scenes):p.error('Scenarios must be unique nonnegative integers')
     if args.scenario_count>len(all_scenes):p.error('scenario-count exceeds available distinct scenarios')
     scenarios=all_scenes[:min(2,args.scenario_count) if args.smoke else args.scenario_count]
     release=json.loads((ROOT/'models/manifest.json').read_text());model=ROOT/release['checkpoint']
+    if RETAINED_HYBRID in args.methods:
+        protocol['methods'].pop(METHODS[1])
+        protocol['methods'][RETAINED_HYBRID]=dict(stack='full_mpr_mpc',**retained_hybrid_options())
     expected=dict(protocol=protocol,scenarios=scenarios,all_protocol_scenarios=all_scenes,smoke=args.smoke,
         checkpoint_sha256=sha(model),profile_sha256=sha(ROOT/'profiles/selected.yaml'),code_sha256=fingerprints(),
         methods=args.methods,experiment=args.experiment,perturbations=args.perturbations,
         severity_levels=args.severity_levels,noise_seeds=args.noise_seeds,skip_fixed_reference=args.skip_fixed_reference,
         jobs=args.jobs)
     if expected['checkpoint_sha256']!=release['checkpoint_sha256']:raise RuntimeError('Frozen model mismatch')
+    versions={name:importlib.metadata.version(name) for name in ['torch','metadrive-simulator','numpy','matplotlib','scipy','shapely']}
+    runtime=dict(python=platform.python_version(),versions=versions,
+                 float32_matmul_precision=torch.get_float32_matmul_precision(),torch_threads=torch.get_num_threads())
+    if args.reuse_a:
+        from Experiments.common.reuse_baseline import verify_protocol
+        source=args.reuse_a.resolve()
+        if source==out or source in out.parents:
+            p.error('Use a separate output directory for the replacement experiment')
+        expected['reused_baseline']=verify_protocol(source,expected,runtime)
     lock=(out/'.run.lock').open('a');fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     marker=out/'manifest.json'
     if marker.exists():
@@ -82,10 +102,8 @@ def main():
         for key,value in expected.items():
             if old.get(key)!=value:raise RuntimeError(f'Resume protocol changed: {key}')
     else:
-        versions={name:importlib.metadata.version(name) for name in ['torch','metadrive-simulator','numpy','matplotlib','scipy','shapely']}
-        save_json(marker,expected|dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).decode().strip(),
-            worktree=subprocess.check_output(['git','status','--short'],cwd=ROOT).decode(),python=platform.python_version(),versions=versions,
-            float32_matmul_precision=torch.get_float32_matmul_precision(),torch_threads=torch.get_num_threads(),
+        save_json(marker,expected|runtime|dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT).decode().strip(),
+            worktree=subprocess.check_output(['git','status','--short'],cwd=ROOT).decode(),
             perturbation_formulas=dict(gain='clip((1-s)*u0,-1,1)',noise='clip(u0+sigma*z,-1,1)',delay='FIFO with neutral initial steering'),
             inference='fixed-scene regression/mechanism study; not independent generalization'))
     manifest=json.loads(marker.read_text())
@@ -101,10 +119,28 @@ def main():
         observer_effect='read-only geometry/timing outside planning timer; perturbation has an independent RNG',
         limitations='geometry is planar footprint evaluation, not a formal reachable-set or safety guarantee')
     save_json(out/'data_dictionary.json',schema)
-    tasks=jobs_for(args,protocol);print('PROTOCOL: nominal shared by exp2/exp5; conditions',len(tasks),'maps',len(scenarios),
-        'complete episodes',len(tasks)*len(scenarios),'technical smoke',args.smoke,flush=True)
+    tasks=jobs_for(args,protocol)
+    if args.reuse_a:
+        from Experiments.common.reuse_baseline import reuse_baseline
+        saved=[task for task in tasks if task['method']==METHODS[0]]
+        episodes,origins=reuse_baseline(source,out,saved,scenarios,protocol)
+        print('REUSING A:',episodes,'completed episodes and',origins,'fixed references',flush=True)
+        tasks=[task for task in tasks if task['method']!=METHODS[0]]
+    print('PROTOCOL: nominal shared by exp2/exp5; new conditions',len(tasks),'maps',len(scenarios),
+        'new episodes',len(tasks)*len(scenarios),'technical smoke',args.smoke,flush=True)
     if not torch.cuda.is_available():raise RuntimeError('CUDA required')
-    _,_,_,cfg=raw_config(out,all_scenes);set_seed(cfg.seed)
+    _,_,effective,cfg=raw_config(out,all_scenes)
+    if args.reuse_a:
+        previous=OmegaConf.to_container(OmegaConf.load(
+            source/'effective_configs'/f'{METHODS[0]}__nominal_0__r1.yaml'),resolve=True)
+        current=OmegaConf.to_container(effective,resolve=True)
+        for config in (previous,current):
+            for key in ('work_dir','checkpoint'):
+                config.pop(key)
+            config['benchmark'].pop('output_dir')
+        if previous!=current:
+            raise RuntimeError('Effective experiment configuration differs from saved A')
+    set_seed(cfg.seed)
     refs={int(q.stem):json.loads(q.read_text())['hashes'] for q in (ROOT/'reports/selected_run/initial_states').glob('*.json')}
     refs.update({int(q.stem):json.loads(q.read_text())['hashes'] for q in (out/'initial_states').glob('*.json')})
     observed={};env=make_paired_env(cfg,out,'preflight',refs,observed,factory=suite.make_env)
@@ -115,7 +151,13 @@ def main():
             from Experiments.common.geometry_metrics import SceneGeometry
             initial=snapshot(env,obs)
             initial['geometry_hash']=SceneGeometry(env).initial_fingerprint()
-            save_json(out/'initial_states'/f'{scene}.json',initial)
+            initial_file=out/'initial_states'/f'{scene}.json'
+            if args.reuse_a:
+                previous=json.loads(initial_file.read_text())
+                if (initial['hashes'],initial['geometry_hash'])!=(previous['hashes'],previous['geometry_hash']):
+                    raise RuntimeError(f'MetaDrive start differs from saved A: {scene}')
+            else:
+                save_json(initial_file,initial)
             print('PAIRED PREFLIGHT',i,'/',len(scenarios),scene,flush=True)
     finally:env.close()
     live={};live_lock=threading.Lock()
@@ -156,9 +198,10 @@ def main():
     stage(nominal)
     from Experiments.exp2_execution_gap.select_cases import label_origins
     label_origins(out,protocol)
-    if args.experiment!='exp5' and not args.skip_fixed_reference and set(args.methods)==set(METHODS):
+    if args.experiment!='exp5' and not args.skip_fixed_reference and (set(args.methods)==set(METHODS) or args.methods==reused_methods):
         from Experiments.exp2_execution_gap.run_fixed_reference import run
-        run(out,scenarios,all_scenes,protocol,args.smoke)
+        fixed_methods=tuple(args.methods) if args.methods==reused_methods else METHODS
+        run(out,scenarios,all_scenes,protocol,args.smoke,methods=fixed_methods,reuse_baseline=bool(args.reuse_a))
     stage(perturbed)
     from Experiments.common.statistics import analyze
     from Experiments.plotting.figures import plot_all

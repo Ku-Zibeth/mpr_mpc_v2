@@ -11,7 +11,7 @@ cd /home/kzb/kzb_code/tdmpc2/mpr_mpc_v2
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
 /home/kzb/anaconda3/envs/tdmpc2/bin/python -u \
   Experiments/exp3/mechanism_followup/run.py --stage all \
-  --output-dir logs/exp3/mechanism_followup_20261201
+  --output-dir Experiments/results/exp3/mechanism_followup_20261201
 ```
 
 同代码同配置重复此命令断点续跑，已完成地图自动跳过。不覆盖旧日志、模型或主线算法。单独`--stage analyze`读取已有数据统计绘图；`--stage prepare`仅预注册。输出目录中的PROTOCOL.md、protocol.json先于新地图结果产生。
@@ -22,15 +22,15 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
 
 ```bash
 bash Experiments/exp3/mechanism_followup/replicate_tracking.sh \
-  logs/exp3/mechanism_followup_20261201 \
-  logs/exp3/tracking_replication_20261201
+  Experiments/results/exp3/mechanism_followup_20261201 \
+  Experiments/results/exp3/tracking_replication_20261201
 
 # 以下仅重算与绘图，不运行环境。
 bash Experiments/exp3/mechanism_followup/supplement.sh \
-  logs/exp3/mechanism_followup_20261201
+  Experiments/results/exp3/mechanism_followup_20261201
 bash Experiments/exp3/mechanism_followup/finalize.sh \
-  logs/exp3/mechanism_followup_20261201 \
-  logs/exp3/tracking_replication_20261201
+  Experiments/results/exp3/mechanism_followup_20261201 \
+  Experiments/results/exp3/tracking_replication_20261201
 ```
 
 最终中文说明为`CONCLUSIONS.md`，包括唯一主指标复核、全部取舍、论文英文段落和原始数据位置。旧实验2的143个固定参考起点仅作为回顾性辅助对照，保存在`secondary_exp2_reuse/`，不冒充新图验证。

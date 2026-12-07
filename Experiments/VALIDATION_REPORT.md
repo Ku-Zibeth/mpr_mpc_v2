@@ -47,10 +47,10 @@ Pilot为两个并行进程，存在资源竞争。Nominal完整MPR-MPC P95约130
 
 ## 图片、数据与复现
 
-- [完整pilot报告](../logs/paper_experiments/validated_20261130/FINAL_REPORT.md)：20回合完整表、固定参考差值、干预机制、退化/retention/AUC、配对检验及完整/局部时延。
-- [Pilot原始核验](../logs/paper_experiments/validated_20261130/verification.json)、[技术/续跑核验](../logs/paper_experiments/technical_final_20261130/verification.json)。
-- [Figure1–11清单](../logs/paper_experiments/validated_20261130/figure_manifest.json)：13组图、39个文件；PDF均由pdfinfo实际打开，SVG完成XML解析，PNG完成PIL校验并核验600dpi。技术短测另有13组图。
-- [固定参考Figure2示例](../logs/paper_experiments/validated_20261130/exp2/figures/figure2_origin_2054521_250.png)、[实际干预Figure5](../logs/paper_experiments/validated_20261130/exp2/figures/figure5_intervention.png)。
+- [完整pilot报告](results/paper_experiments/validated_20261130/FINAL_REPORT.md)：20回合完整表、固定参考差值、干预机制、退化/retention/AUC、配对检验及完整/局部时延。
+- [Pilot原始核验](results/paper_experiments/validated_20261130/verification.json)、[技术/续跑核验](results/paper_experiments/technical_final_20261130/verification.json)。
+- [Figure1–11清单](results/paper_experiments/validated_20261130/figure_manifest.json)：13组图、39个文件；PDF均由pdfinfo实际打开，SVG完成XML解析，PNG完成PIL校验并核验600dpi。技术短测另有13组图。
+- [固定参考Figure2示例](results/paper_experiments/validated_20261130/exp2/figures/figure2_origin_2054521_250.png)、[实际干预Figure5](results/paper_experiments/validated_20261130/exp2/figures/figure5_intervention.png)。
 - 原始每步压缩JSONL、实际轨迹NPZ、真实地图几何、配置和绘图数据保存在各自run目录中；无从GIF推导位置或人工修饰轨迹。
 - [README](README.md)提供正式2000回合、原协议断点续跑、仅重新绘图、两地图技术验证及独立场景入口的完整命令。正式2000回合没有自动启动。
 

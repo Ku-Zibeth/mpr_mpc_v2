@@ -2,8 +2,8 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-COLORS={'A_lattice_sac':'#2878B5','B_mpr_mpc_lambda0p5_q':'#D62728'}
-LABELS={'A_lattice_sac':'Lattice + SAC','B_mpr_mpc_lambda0p5_q':'MPR-MPC (Ours)'}
+COLORS={'A_lattice_sac':'#2878B5','B_mpr_mpc_lambda0p5_q':'#D62728','B_mpr_mpc_retained_hybrid':'#D62728'}
+LABELS={'A_lattice_sac':'Lattice + SAC','B_mpr_mpc_lambda0p5_q':'MPR-MPC (Ours)','B_mpr_mpc_retained_hybrid':'Hybrid MPPI (1:0.25:0)'}
 
 def style():
     import logging

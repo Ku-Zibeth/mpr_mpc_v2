@@ -7,11 +7,16 @@ from common.seed import set_seed
 from evaluation_pairing import snapshot,digest
 from tools.run_native_ablation100 import make_paired_env
 from Experiments.common.io import METHODS,save_json,state,policy_history,path_record,clean,read_steps,atomic_csv
-from Experiments.common.model_factory import raw_config,make_agent,suite,attach_wm_elite
+from Experiments.common.model_factory import raw_config,make_agent,suite,attach_mppi
 from Experiments.common.geometry_metrics import SceneGeometry
 from Experiments.common.telemetry import Recorder,summarize
 
-def run(out,scenarios,all_scenes,protocol,smoke=False):
+def actor_geometry(actors):
+    # MetaDrive assigns transient IDs and may enumerate actors in ID order.
+    return sorted(json.dumps({k:v for k,v in actor.items() if k!='id'},sort_keys=True) for actor in actors)
+
+
+def run(out,scenarios,all_scenes,protocol,smoke=False,methods=METHODS,reuse_baseline=False):
     origin_steps=protocol['fixed_reference']['origin_steps'];map_count=protocol['fixed_reference']['map_count']
     planned=[(scene,step) for scene in scenarios if all_scenes.index(scene)<map_count for step in origin_steps]
     coverage=[];metrics=[]
@@ -27,7 +32,11 @@ def run(out,scenarios,all_scenes,protocol,smoke=False):
         if marker.exists():
             previous=json.loads(marker.read_text());metrics.extend(previous['metrics']);coverage.append(previous['coverage']);continue
         source=read_steps(out/origin['telemetry_path']);branches={};checks={}
-        for method in METHODS:
+        if reuse_baseline:
+            baseline=json.loads((destination/'baseline_reuse.json').read_text())
+            checks[methods[0]]=baseline['checks']
+            branches[methods[0]]=read_steps(destination/f'{methods[0]}.jsonl.gz')
+        for method in methods[1:] if reuse_baseline else methods:
             release,checkpoint,effective,cfg=raw_config(destination,all_scenes)
             set_seed(cfg.seed);refs={int(p.stem):json.loads(p.read_text())['hashes'] for p in (out/'initial_states').glob('*.json')}
             observed={};env=make_paired_env(cfg,destination,method,refs,observed,factory=suite.make_env)
@@ -56,11 +65,17 @@ def run(out,scenarios,all_scenes,protocol,smoke=False):
                 checks[method]=dict(hashes=current['hashes'],reference_hash=digest(path_record(fixed)),
                                     policy_history=policy_history(agent))
                 p=agent.planner
-                if method==METHODS[1]:
-                    attach_wm_elite(p)
+                if method==methods[1]:
+                    attach_mppi(p,method)
                     p.local_mppi.reset(seed=seed)
                 geometry=SceneGeometry(env);save_json(destination/f'{method}_road.json',geometry.export())
                 checks[method]['initial_actors']=geometry.actors()
+                if reuse_baseline:
+                    baseline_check=checks[methods[0]]
+                    current_check=checks[method]
+                    if (any(current_check[k]!=baseline_check[k] for k in ('hashes','reference_hash','policy_history'))
+                        or actor_geometry(current_check['initial_actors'])!=actor_geometry(baseline_check['initial_actors'])):
+                        raise RuntimeError(f'Fixed-reference start differs from saved A: {scene}/{origin_step}')
                 rec=Recorder();rows=[]
                 for step in range(1,protocol['fixed_reference']['secondary_steps']+1):
                     vehicle=env.unwrapped_metadrive.agent;pre=state(vehicle);started=time.perf_counter()
@@ -68,7 +83,7 @@ def run(out,scenarios,all_scenes,protocol,smoke=False):
                     # virtual t=0 speed/position from the old action adapter.
                     nominal=np.asarray(p.structured.controller._track_path(vehicle,fixed)[0],np.float32)
                     command=nominal;selected_sequence=prediction=None;diagnostic={}
-                    if method==METHODS[1]:
+                    if method==methods[1]:
                         baseline=p.action_adapter.path_to_actions(fixed,vehicle,required_steps=p.horizon+1,control_dt=p.control_dt,device=p.device)
                         baseline[0]=torch.as_tensor(nominal,device=baseline.device)
                         width,wheelbase,steering=p._vehicle_geometry(vehicle)

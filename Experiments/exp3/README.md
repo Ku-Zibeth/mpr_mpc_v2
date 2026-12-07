@@ -11,7 +11,7 @@
 
 ```bash
 set -o pipefail
-out="$PWD/logs/exp3/retained_retest_20261202"
+out="$PWD/Experiments/results/exp3/retained_retest_20261202"
 mkdir -p "$out"
 MUJOCO_GL=egl /home/kzb/anaconda3/envs/tdmpc2/bin/python -u \
   Experiments/exp3/retest.py --output-dir "$out" --jobs 4 --scenario-count 16 \
